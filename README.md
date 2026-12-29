@@ -10,14 +10,183 @@ Clients often need to trust their coach more than they need a detailed explanati
 
 ## Status
 
-**Planning.** No application code has been written yet.
+**Foundation in progress.** Issue #1 adds the SvelteKit PWA scaffold, CI, local Supabase, coach Google sign-in, and a coach workspace with client records.
 
 ## Docs
 
 - [Product specification](docs/PRODUCT.md)
-- [Technical proposal (draft, awaiting Product Owner review)](docs/TECH.md)
+- [Technical proposal](docs/TECH.md)
 
-The frontend is SvelteKit with Svelte 5.
+The Product Owner chose this stack on 2026-12-29:
+
+- SvelteKit (Svelte 5, TypeScript, Vite), installable PWA
+- Supabase (Postgres, Auth, Row Level Security)
+- Cloudflare Pages hosting
+
+`docs/TECH.md` still records some later proposals. This foundation follows the chosen stack and uses `@sveltejs/adapter-static` in SPA mode, which Cloudflare Pages can host. Current `@sveltejs/adapter-cloudflare` releases target Cloudflare Workers rather than Pages.
+
+## Prerequisites
+
+- Node.js 22.17 or later
+- npm
+- Docker, for local Supabase (`npx supabase start`)
+
+## Local setup
+
+1. Install dependencies:
+
+   ```sh
+   npm install
+   ```
+
+2. Start the local Supabase stack. The first run downloads Docker images.
+
+   ```sh
+   npx supabase start
+   ```
+
+   The command prints a local API URL and a publishable key. Those local values are for development only.
+
+3. Copy the example env file and fill in the values from `npx supabase start`:
+
+   ```sh
+   cp .env.example .env.local
+   ```
+
+   ```sh
+   PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   PUBLIC_SUPABASE_PUBLISHABLE_KEY=...paste the local publishable key...
+   PUBLIC_AUTH_STUB=true
+   ```
+
+   `PUBLIC_AUTH_STUB=true` enables a local-only sign-in stub. Leave it `false` in every deployed environment.
+
+4. Start the app:
+
+   ```sh
+   npm run dev
+   ```
+
+   Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
+
+5. Sign in:
+
+   - **Google:** enable the local Google provider as described below, then use **Sign in with Google**.
+   - **Local stub, no Google credentials required:** with `PUBLIC_AUTH_STUB=true`, use **Continue as local coach**. The seeded account is `coach@localhost.test` / `local-dev-password`. **Continue as user without coach access** signs in `visitor@localhost.test`, who can authenticate but cannot read coaching data.
+
+Reset the local database, including seed users, with:
+
+```sh
+npx supabase db reset
+```
+
+Stop Supabase with `npx supabase stop`.
+
+## Environment variables
+
+Copy [`.env.example`](.env.example). Do not commit `.env`, `.env.local`, or any secret.
+
+| Variable                                  | Where it is used                   | Secret?                      | Purpose                                                    |
+| ----------------------------------------- | ---------------------------------- | ---------------------------- | ---------------------------------------------------------- |
+| `PUBLIC_SUPABASE_URL`                     | Browser and Cloudflare Pages build | No                           | Supabase project URL                                       |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY`         | Browser and Cloudflare Pages build | No, but environment-specific | Supabase publishable (anon) key                            |
+| `PUBLIC_AUTH_STUB`                        | Browser                            | No                           | Local stub sign-in. Must be unset or `false` in production |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | Local Supabase Auth only           | Yes                          | Google OAuth client ID for `npx supabase start`            |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`    | Local Supabase Auth only           | Yes                          | Google OAuth client secret for local Auth                  |
+
+Never put a Supabase secret key, service-role key, Google client secret, or Cloudflare API token in a `PUBLIC_` variable or in the frontend bundle.
+
+Hosted Google client ID and secret belong in the Supabase dashboard, not in this repository.
+
+## Checks
+
+```sh
+npm run lint
+npm run check
+npm test
+npm run build
+npx supabase test db
+```
+
+CI runs lint, type checking, unit tests, a production build, a browser-bundle secret scan, database migrations, and RLS tests on every pull request.
+
+## Owner setup: Supabase, Google, and Cloudflare
+
+These accounts and credentials cannot be created from this repository. The owner must create them.
+
+### 1. Supabase projects
+
+Create two projects if possible: one for development and one for production. Keep real client data only in production.
+
+For each project:
+
+1. Open **Project Settings → API** (or the Connect dialog) and copy the project URL and publishable key.
+2. Open **Authentication → Providers**. Enable **Google**. Disable the Email provider before production use so Google is the only sign-in method.
+3. Open **Authentication → URL configuration**:
+   - Site URL: the deployed app origin, for example `https://trustmebro.pages.dev`
+   - Redirect URLs: `https://<your-domain>/auth/callback`, plus `http://127.0.0.1:5173/auth/callback` and `http://localhost:5173/auth/callback` for local work against a hosted project
+4. Apply migrations from this repo:
+
+   ```sh
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+
+Local development does not need a hosted project. Use `npx supabase start` instead.
+
+### 2. Google OAuth client
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
+2. Configure the Google Auth consent screen. Add the scopes `openid`, `.../auth/userinfo.email`, and `.../auth/userinfo.profile`.
+3. Create an OAuth client of type **Web application**.
+4. Authorized JavaScript origins:
+   - `http://127.0.0.1:5173`
+   - `http://localhost:5173`
+   - the Cloudflare Pages production origin
+   - preview origins if you want Google sign-in on preview deploys
+5. Authorized redirect URIs:
+   - hosted Supabase: `https://<project-ref>.supabase.co/auth/v1/callback`
+   - local Supabase: `http://127.0.0.1:54321/auth/v1/callback`
+6. Paste the client ID and client secret into the Supabase Google provider settings.
+7. For local Google sign-in, export the same values before `npx supabase start`:
+
+   ```sh
+   export SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...
+   export SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
+   npx supabase stop
+   npx supabase start
+   ```
+
+Until those credentials exist, use the local stub. Google sign-in cannot be verified without a real Google OAuth client.
+
+Phase 1 treats the first successful sign-in as coach onboarding and creates that user's workspace. Restrict who can sign in with the Google consent screen (Testing mode and test users) until a later allowlist exists.
+
+### 3. Cloudflare Pages
+
+1. In the Cloudflare dashboard, create a Pages project connected to this GitHub repository.
+2. Build settings:
+   - Framework preset: none, or a custom static build
+   - Build command: `npm run build`
+   - Build output directory: `build`
+   - Root directory: `/`
+   - Node.js version: 22
+3. Set these Pages environment variables for Production and Preview:
+   - `PUBLIC_SUPABASE_URL`
+   - `PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `PUBLIC_AUTH_STUB=false`
+4. Do **not** choose the default SvelteKit preset output directory `.svelte-kit/cloudflare`. This app builds static files to `build`.
+5. `wrangler.toml` records the Pages project name and output directory. Dashboard Git integration is enough; a Cloudflare API token is optional and must not be committed.
+
+SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
+
+## App behavior in this foundation
+
+- Default UI language is English, with a switch to Traditional Chinese.
+- The coach signs in with Google, or with the local stub during development.
+- After sign-in, the coach sees an empty workspace shell, can create/edit/archive client records, and can set a default currency (initial default TWD).
+- Clients have no accounts in Phase 1. `clients.profile_id` stays nullable so Phase 2 can link an account later.
+- Row Level Security keeps each coach inside their own workspace. An authenticated user without a coach row cannot read coaching data.
 
 ## Workflow
 

@@ -1,0 +1,74 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { Path } from '$app/types';
+	import { localizeHref } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { authState, signOut } from '#lib/auth.svelte.js';
+	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+
+	$effect(() => {
+		if (authState.ready && !authState.user) {
+			void goto(resolve(localizeHref('/') as Path));
+		}
+	});
+
+	async function logout() {
+		await signOut();
+		await goto(resolve(localizeHref('/') as Path));
+	}
+
+	function current(path: string): 'page' | undefined {
+		return page.url.pathname === path || page.url.pathname.endsWith(path) ? 'page' : undefined;
+	}
+</script>
+
+<svelte:head>
+	<title
+		>{authState.coach ? m.home_title() : authState.user ? m.no_coach_title() : m.app_name()} · {m.app_name()}</title
+	>
+</svelte:head>
+
+{#if !authState.ready}
+	<main class="page"><p>{m.loading()}</p></main>
+{:else if authState.user}
+	<header class="topbar">
+		<a class="brand" href={resolve(localizeHref('/app') as Path)}>{m.app_name()}</a>
+		<div class="row">
+			<LocaleSwitch />
+			<button type="button" class="secondary" onclick={logout}>{m.sign_out()}</button>
+		</div>
+	</header>
+
+	{#if !authState.coach}
+		<main class="page">
+			<section class="card stack">
+				<h1>{m.no_coach_title()}</h1>
+				<p>{m.no_coach_body()}</p>
+			</section>
+		</main>
+	{:else}
+		{@render children()}
+		<nav class="nav">
+			<a href={resolve(localizeHref('/app') as Path)} aria-current={current('/app')}>
+				{m.nav_home()}
+			</a>
+			<a
+				href={resolve(localizeHref('/app/clients') as Path)}
+				aria-current={page.url.pathname.includes('/clients') ? 'page' : undefined}
+			>
+				{m.nav_clients()}
+			</a>
+			<a
+				href={resolve(localizeHref('/app/settings') as Path)}
+				aria-current={current('/app/settings')}
+			>
+				{m.nav_settings()}
+			</a>
+		</nav>
+	{/if}
+{/if}
