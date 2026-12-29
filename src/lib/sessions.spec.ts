@@ -71,6 +71,7 @@ describe('session defaults', () => {
 			'upper_pull',
 			'core'
 		]);
+		expect(reordered.map((slot) => slot.position)).toEqual([1, 2, 3, 4, 5]);
 		const resized = resizeSets(
 			[{ set_number: 1, load_kg: '60', band_label: '', duration_seconds: '', reps: '5' }],
 			3

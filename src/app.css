@@ -321,6 +321,44 @@ table {
 	margin: 0;
 }
 
+.slot-card.dragging {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.slot-card.drop-target {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 2px rgba(29, 78, 107, 0.18);
+}
+
+.drag-handle {
+	min-width: var(--tap);
+	min-height: var(--tap);
+	padding: 0;
+	background: transparent;
+	color: var(--muted);
+	border: 1px solid var(--line);
+	touch-action: none;
+	cursor: grab;
+}
+
+.drag-handle:active {
+	cursor: grabbing;
+}
+
+.drag-handle-grip {
+	display: grid;
+	gap: 3px;
+}
+
+.drag-handle-grip span {
+	display: block;
+	width: 16px;
+	height: 2px;
+	border-radius: 999px;
+	background: currentColor;
+}
+
 .set-row {
 	display: grid;
 	grid-template-columns: 4.5rem minmax(5.5rem, 1fr) minmax(4.5rem, 1fr);

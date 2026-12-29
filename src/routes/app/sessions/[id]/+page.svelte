@@ -40,6 +40,7 @@
 		type SlotDraft
 	} from '#lib/sessions.js';
 	import type { SetLogRecord } from '#lib/set-logs.js';
+	import { keyboardReorderDelta, slotIndexFromPoint } from '#lib/slot-dnd.js';
 
 	let draft = $state<SessionDraft | null>(null);
 	let clients = $state<ClientRecord[]>([]);
@@ -51,6 +52,9 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state(false);
+	let dragFrom = $state<number | null>(null);
+	let dragOver = $state<number | null>(null);
+	let slotGrid = $state<HTMLElement | null>(null);
 	const locale = $derived(getLocale());
 
 	function clientName(id: string): string {
@@ -241,8 +245,43 @@
 
 	function moveSlot(index: number, direction: -1 | 1) {
 		if (!draft) return;
-		draft = { ...draft, slots: reorderSlots(draft.slots, index, index + direction) };
+		const next = index + direction;
+		if (next < 0 || next >= draft.slots.length) return;
+		draft = { ...draft, slots: reorderSlots(draft.slots, index, next) };
 		saved = false;
+	}
+
+	function startDrag(event: PointerEvent, index: number) {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		event.preventDefault();
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		dragFrom = index;
+		dragOver = index;
+	}
+
+	function moveDrag(event: PointerEvent) {
+		if (dragFrom === null) return;
+		const edge = 72;
+		if (event.clientY < edge) window.scrollBy(0, -18);
+		else if (event.clientY > window.innerHeight - edge) window.scrollBy(0, 18);
+		const next = slotIndexFromPoint(event.clientX, event.clientY, slotGrid ?? document);
+		if (next !== null) dragOver = next;
+	}
+
+	function endDrag() {
+		if (draft && dragFrom !== null && dragOver !== null && dragFrom !== dragOver) {
+			draft = { ...draft, slots: reorderSlots(draft.slots, dragFrom, dragOver) };
+			saved = false;
+		}
+		dragFrom = null;
+		dragOver = null;
+	}
+
+	function onHandleKey(event: KeyboardEvent, index: number) {
+		const delta = keyboardReorderDelta(event.key);
+		if (!delta) return;
+		event.preventDefault();
+		moveSlot(index, delta);
 	}
 
 	function addSlot() {
@@ -360,29 +399,39 @@
 				</div>
 			{/if}
 
-			<div class="slot-grid">
+			<p class="muted">{m.session_reorder_help()}</p>
+			<div class="slot-grid" bind:this={slotGrid}>
 				{#each draft.slots as slot, index (slot.id)}
-					<section class="card stack slot-card">
+					<section
+						class={[
+							'card',
+							'stack',
+							'slot-card',
+							{
+								dragging: dragFrom === index,
+								'drop-target': dragFrom !== null && dragOver === index && dragFrom !== index
+							}
+						]}
+						data-slot-index={index}
+					>
 						<div class="spread">
-							<h3>{index + 1}. {patternLabel(slot.pattern)}</h3>
-							<div class="row">
-								<button
-									type="button"
-									class="secondary"
-									disabled={index === 0}
-									onclick={() => moveSlot(index, -1)}
-								>
-									{m.session_move_up()}
-								</button>
-								<button
-									type="button"
-									class="secondary"
-									disabled={index === draft.slots.length - 1}
-									onclick={() => moveSlot(index, 1)}
-								>
-									{m.session_move_down()}
-								</button>
-							</div>
+							<h3>{patternLabel(slot.pattern)}</h3>
+							<button
+								type="button"
+								class="drag-handle"
+								aria-label={m.session_reorder_slot()}
+								onpointerdown={(event) => startDrag(event, index)}
+								onpointermove={moveDrag}
+								onpointerup={endDrag}
+								onpointercancel={endDrag}
+								onkeydown={(event) => onHandleKey(event, index)}
+							>
+								<span class="drag-handle-grip" aria-hidden="true">
+									<span></span>
+									<span></span>
+									<span></span>
+								</span>
+							</button>
 						</div>
 						<label>
 							{m.movement_pattern()}
