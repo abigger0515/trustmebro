@@ -42,18 +42,20 @@
 	<section class="card stack">
 		<h1>{m.settings_title()}</h1>
 		<form class="stack" onsubmit={save}>
-			<label>
-				{m.settings_display_name()}
-				<input bind:value={displayName} maxlength="80" />
-			</label>
-			<label>
-				{m.settings_currency()}
-				<select bind:value={currency}>
-					{#each COMMON_CURRENCIES as code (code)}
-						<option value={code}>{code}</option>
-					{/each}
-				</select>
-			</label>
+			<div class="form-grid">
+				<label>
+					{m.settings_display_name()}
+					<input bind:value={displayName} maxlength="80" />
+				</label>
+				<label>
+					{m.settings_currency()}
+					<select bind:value={currency}>
+						{#each COMMON_CURRENCIES as code (code)}
+							<option value={code}>{code}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
 			<p class="muted">{m.settings_currency_help()}</p>
 			{#if error}<p class="error">{error}</p>{/if}
 			{#if saved}<p class="ok">{m.settings_saved()}</p>{/if}

@@ -63,6 +63,99 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			movements: {
+				Row: {
+					id: string;
+					coach_id: string;
+					movement_id: string;
+					name_en: string;
+					name_zh: string;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment: string;
+					laterality: '' | 'bilateral' | 'unilateral' | 'alternating';
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					aliases: string[];
+					tags: string[];
+					active: boolean;
+					notes: string;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					movement_id: string;
+					name_en: string;
+					name_zh?: string;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment?: string;
+					laterality?: '' | 'bilateral' | 'unilateral' | 'alternating';
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					aliases?: string[];
+					tags?: string[];
+					active?: boolean;
+					notes?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					movement_id?: string;
+					name_en?: string;
+					name_zh?: string;
+					pattern?:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment?: string;
+					laterality?: '' | 'bilateral' | 'unilateral' | 'alternating';
+					load_type?: 'kg' | 'BW' | 'band' | 'time';
+					aliases?: string[];
+					tags?: string[];
+					active?: boolean;
+					notes?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
 			profiles: {
 				Row: {
 					id: string;

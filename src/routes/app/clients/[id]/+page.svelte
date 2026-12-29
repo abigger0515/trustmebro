@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import type { Path } from '$app/types';
+	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getClient, updateClient } from '#lib/api.js';
 	import { isValidClientName, type ClientRecord } from '#lib/clients.js';
@@ -64,31 +67,32 @@
 	<title>{m.client_edit_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<main class="page">
-	<section class="card stack">
-		{#if loading}
-			<p>{m.loading()}</p>
-		{:else if !client}
-			<h1>{m.client_not_found()}</h1>
+<section class="card stack">
+	<a class="phone-only muted" href={resolve(localizeHref('/app/clients') as Path)}>
+		{m.clients_back()}
+	</a>
+	{#if loading}
+		<p>{m.loading()}</p>
+	{:else if !client}
+		<h2>{m.client_not_found()}</h2>
+	{:else}
+		<h2>{m.client_edit_title()}</h2>
+		<form class="stack" onsubmit={save}>
+			<label>
+				{m.client_name()}
+				<input bind:value={displayName} maxlength="80" />
+			</label>
+			{#if error}<p class="error">{error}</p>{/if}
+			<button type="submit" disabled={busy}>{m.client_save()}</button>
+		</form>
+		{#if client.status === 'active'}
+			<button type="button" class="danger" disabled={busy} onclick={() => setStatus('archived')}>
+				{m.client_archive()}
+			</button>
 		{:else}
-			<h1>{m.client_edit_title()}</h1>
-			<form class="stack" onsubmit={save}>
-				<label>
-					{m.client_name()}
-					<input bind:value={displayName} maxlength="80" />
-				</label>
-				{#if error}<p class="error">{error}</p>{/if}
-				<button type="submit" disabled={busy}>{m.client_save()}</button>
-			</form>
-			{#if client.status === 'active'}
-				<button type="button" class="danger" disabled={busy} onclick={() => setStatus('archived')}>
-					{m.client_archive()}
-				</button>
-			{:else}
-				<button type="button" class="secondary" disabled={busy} onclick={() => setStatus('active')}>
-					{m.client_restore()}
-				</button>
-			{/if}
+			<button type="button" class="secondary" disabled={busy} onclick={() => setStatus('active')}>
+				{m.client_restore()}
+			</button>
 		{/if}
-	</section>
-</main>
+	{/if}
+</section>

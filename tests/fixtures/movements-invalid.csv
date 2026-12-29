@@ -1,0 +1,6 @@
+movement_id,name_en,name_zh,pattern,equipment,laterality,load_type,aliases,active,notes,display
+SYN-001,Synthetic lower push 1,測試蹲 1,lower_push,barbell,bilateral,kg,squat,TRUE,ok,Synthetic lower push 1 (SYN-001)
+SYN-NONAME,,缺英文名,lower_push,barbell,bilateral,kg,,TRUE,,
+SYN-BAD,Unknown load,錯誤負荷,core,mat,bilateral,stone,,TRUE,,
+SYN-PAT,Unknown pattern,錯誤模式,spin,bar,bilateral,kg,,TRUE,,
+SYN-001,Duplicate identifier,重複編號,core,mat,bilateral,time,,TRUE,,
