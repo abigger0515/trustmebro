@@ -2,7 +2,7 @@
 
 TrustMeBro is a coach–client strength training PWA for independent coaches working with about 5–10 clients, in one-to-one and small-group sessions.
 
-A coach builds sessions from a bilingual (English / Traditional Chinese) movement library, logs sets on a phone in the gym, and tracks attendance, prepaid session packages, and bookings. Clients sign in to see their plan, log their own training, follow their progress, check remaining sessions, and request bookings.
+A coach builds sessions from a bilingual (English / Traditional Chinese) movement library, logs sets on a phone in the gym, and tracks attendance, prepaid session packages, and bookings. Phase 1 is coach-only. In Phase 2, clients sign in to see their plan, log their own training, follow their progress, check remaining sessions, and request bookings.
 
 ## Why
 
@@ -16,6 +16,8 @@ Clients often need to trust their coach more than they need a detailed explanati
 
 - [Product specification](docs/PRODUCT.md)
 - [Technical proposal (draft, awaiting Product Owner review)](docs/TECH.md)
+
+The frontend is SvelteKit with Svelte 5.
 
 ## Workflow
 
