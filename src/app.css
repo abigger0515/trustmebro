@@ -195,7 +195,7 @@ label {
 	left: 0;
 	right: 0;
 	bottom: 0;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(5, 1fr);
 	padding: 0.5rem;
 	background: rgba(255, 253, 248, 0.96);
 	border-top: 1px solid var(--line);
@@ -214,6 +214,11 @@ label {
 	color: var(--muted);
 	border-radius: 12px;
 	font-weight: 600;
+}
+
+.nav a {
+	font-size: 0.78rem;
+	padding: 0 0.15rem;
 }
 
 .nav a[aria-current='page'],
@@ -305,9 +310,45 @@ table {
 	min-height: var(--tap);
 }
 
-.import-preview {
+.import-preview,
+.slot-grid,
+.set-grid {
 	display: grid;
 	gap: 1rem;
+}
+
+.slot-card h3 {
+	margin: 0;
+}
+
+.set-row {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(5.5rem, 1fr) minmax(4.5rem, 1fr);
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.set-row input {
+	min-width: 0;
+}
+
+.warn {
+	color: #8a4b08;
+	background: #fff4e5;
+	border: 1px solid #efd2a8;
+	border-radius: 12px;
+	padding: 0.75rem 0.9rem;
+}
+
+.client-picks {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	padding: 0.75rem 1rem;
+}
+
+.client-picks legend {
+	font-weight: 700;
+	padding: 0 0.35rem;
 }
 
 th,
@@ -386,6 +427,17 @@ tr.invalid {
 	.form-grid,
 	.filters {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.slot-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+	}
+
+	@media (min-width: 1280px) {
+		.slot-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 
 	.master-detail {

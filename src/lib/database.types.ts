@@ -3,6 +3,42 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
 	public: {
 		Tables: {
+			client_contraindications: {
+				Row: {
+					id: string;
+					coach_id: string;
+					client_id: string;
+					movement_id: string | null;
+					tag: string | null;
+					description: string;
+					substitute_movement_id: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					client_id: string;
+					movement_id?: string | null;
+					tag?: string | null;
+					description?: string;
+					substitute_movement_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					client_id?: string;
+					movement_id?: string | null;
+					tag?: string | null;
+					description?: string;
+					substitute_movement_id?: string | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
 			clients: {
 				Row: {
 					id: string;
@@ -156,6 +192,87 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			participant_slots: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					movement_id: string | null;
+					contraindication_decision: 'none' | 'substituted' | 'kept';
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					movement_id?: string | null;
+					contraindication_decision?: 'none' | 'substituted' | 'kept';
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					participant_id?: string;
+					slot_id?: string;
+					movement_id?: string | null;
+					contraindication_decision?: 'none' | 'substituted' | 'kept';
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			planned_sets: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					set_number: number;
+					load_kg: number | null;
+					band_label: string | null;
+					duration_seconds: number | null;
+					reps: number | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					set_number: number;
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					participant_id?: string;
+					slot_id?: string;
+					set_number?: number;
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
 			profiles: {
 				Row: {
 					id: string;
@@ -180,6 +297,204 @@ export type Database = {
 					time_zone?: string;
 					created_at?: string;
 					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			session_participants: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					client_id: string;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					client_id: string;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					client_id?: string;
+					created_at?: string;
+				};
+				Relationships: [];
+			};
+			session_slots: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					position: number;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					movement_id: string | null;
+					set_count: number;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					position: number;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					movement_id?: string | null;
+					set_count?: number;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					position?: number;
+					pattern?:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					movement_id?: string | null;
+					set_count?: number;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			sessions: {
+				Row: {
+					id: string;
+					coach_id: string;
+					performed_on: string;
+					session_type: 'one_to_one' | 'group' | 'homework';
+					status: 'planned' | 'in_progress' | 'finished';
+					duration_minutes: number;
+					notes: string;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					performed_on: string;
+					session_type?: 'one_to_one' | 'group' | 'homework';
+					status?: 'planned' | 'in_progress' | 'finished';
+					duration_minutes?: number;
+					notes?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					performed_on?: string;
+					session_type?: 'one_to_one' | 'group' | 'homework';
+					status?: 'planned' | 'in_progress' | 'finished';
+					duration_minutes?: number;
+					notes?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			set_logs: {
+				Row: {
+					id: string;
+					coach_id: string;
+					client_id: string;
+					session_id: string | null;
+					slot_id: string | null;
+					movement_id: string;
+					performed_on: string;
+					set_number: number;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					load_kg: number | null;
+					band_label: string | null;
+					duration_seconds: number | null;
+					reps: number | null;
+					rpe: number | null;
+					notes: string;
+					author_profile_id: string | null;
+					import_source: string | null;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					client_id: string;
+					session_id?: string | null;
+					slot_id?: string | null;
+					movement_id: string;
+					performed_on: string;
+					set_number: number;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					rpe?: number | null;
+					notes?: string;
+					author_profile_id?: string | null;
+					import_source?: string | null;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					client_id?: string;
+					session_id?: string | null;
+					slot_id?: string | null;
+					movement_id?: string;
+					performed_on?: string;
+					set_number?: number;
+					load_type?: 'kg' | 'BW' | 'band' | 'time';
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					rpe?: number | null;
+					notes?: string;
+					author_profile_id?: string | null;
+					import_source?: string | null;
+					created_at?: string;
 				};
 				Relationships: [];
 			};
