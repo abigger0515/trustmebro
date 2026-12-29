@@ -15,13 +15,25 @@
 		<h1>{m.home_title()}</h1>
 		<p>{m.home_body()}</p>
 		<p class="muted">{authState.coach?.display_name} · {authState.coach?.default_currency}</p>
-		<div class="row">
+	</section>
+	<div class="home-grid">
+		<section class="card stack">
+			<h2>{m.nav_clients()}</h2>
 			<a class="button" href={resolve(localizeHref('/app/clients') as Path)}>
 				{m.home_clients_cta()}
 			</a>
+		</section>
+		<section class="card stack">
+			<h2>{m.nav_movements()}</h2>
+			<a class="button" href={resolve(localizeHref('/app/movements') as Path)}>
+				{m.home_movements_cta()}
+			</a>
+		</section>
+		<section class="card stack">
+			<h2>{m.nav_settings()}</h2>
 			<a class="button secondary" href={resolve(localizeHref('/app/settings') as Path)}>
 				{m.home_settings_cta()}
 			</a>
-		</div>
-	</section>
+		</section>
+	</div>
 </main>

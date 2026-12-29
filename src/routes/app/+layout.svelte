@@ -23,7 +23,9 @@
 	}
 
 	function current(path: string): 'page' | undefined {
-		return page.url.pathname === path || page.url.pathname.endsWith(path) ? 'page' : undefined;
+		const pathname = page.url.pathname.replace(/\/zh-tw(?=\/|$)/, '') || '/';
+		if (path === '/app') return pathname === '/app' || pathname === '/app/' ? 'page' : undefined;
+		return pathname === path || pathname.startsWith(`${path}/`) ? 'page' : undefined;
 	}
 </script>
 
@@ -38,6 +40,31 @@
 {:else if authState.user}
 	<header class="topbar">
 		<a class="brand" href={resolve(localizeHref('/app') as Path)}>{m.app_name()}</a>
+		{#if authState.coach}
+			<nav class="nav-desktop">
+				<a href={resolve(localizeHref('/app') as Path)} aria-current={current('/app')}>
+					{m.nav_home()}
+				</a>
+				<a
+					href={resolve(localizeHref('/app/clients') as Path)}
+					aria-current={current('/app/clients')}
+				>
+					{m.nav_clients()}
+				</a>
+				<a
+					href={resolve(localizeHref('/app/movements') as Path)}
+					aria-current={current('/app/movements')}
+				>
+					{m.nav_movements()}
+				</a>
+				<a
+					href={resolve(localizeHref('/app/settings') as Path)}
+					aria-current={current('/app/settings')}
+				>
+					{m.nav_settings()}
+				</a>
+			</nav>
+		{/if}
 		<div class="row">
 			<LocaleSwitch />
 			<button type="button" class="secondary" onclick={logout}>{m.sign_out()}</button>
@@ -59,9 +86,15 @@
 			</a>
 			<a
 				href={resolve(localizeHref('/app/clients') as Path)}
-				aria-current={page.url.pathname.includes('/clients') ? 'page' : undefined}
+				aria-current={current('/app/clients')}
 			>
 				{m.nav_clients()}
+			</a>
+			<a
+				href={resolve(localizeHref('/app/movements') as Path)}
+				aria-current={current('/app/movements')}
+			>
+				{m.nav_movements()}
 			</a>
 			<a
 				href={resolve(localizeHref('/app/settings') as Path)}

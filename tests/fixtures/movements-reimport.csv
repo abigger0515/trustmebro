@@ -1,0 +1,4 @@
+movement_id,name_en,name_zh,pattern,equipment,laterality,load_type,aliases,active,notes
+SYN-001,Synthetic lower push 1 updated,測試蹲 1,lower_push,barbell,bilateral,kg,squat,TRUE,changed
+SYN-002,Synthetic upper push horizontal 2,測試臥推 2,upper_push_horizontal,barbell,bilateral,kg,,TRUE,
+SYN-NEW,Brand new hinge,新髖鉸鏈,lower_pull,barbell,bilateral,kg,hinge,TRUE,loaded hip hinge

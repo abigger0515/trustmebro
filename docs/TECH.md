@@ -9,12 +9,16 @@ Phase 1 is coach-only and replaces the current Sheets workflow. Phase 2 adds all
 | Area | Proposal | Reason |
 | --- | --- | --- |
 | App | TypeScript, SvelteKit with Svelte 5, Vite; `@sveltejs/adapter-static` (or `@sveltejs/adapter-cloudflare`); PWA using vite-plugin-pwa or a SvelteKit service worker | Frontend chosen by the Product Owner. Deploy to Cloudflare Pages. **Proposed:** adapter-static in SPA mode with an index fallback, and one service worker (SvelteKit's `src/service-worker.ts`) for offline caching. Use only one of the two PWA approaches. |
-| UI and language | Mobile-first responsive UI, a SvelteKit-compatible i18n library (for example, Paraglide JS or svelte-i18n) | English by default, Traditional Chinese second. Keep all UI strings in translation files. |
+| UI and language | Mobile-first responsive UI, a SvelteKit-compatible i18n library (for example, Paraglide JS or svelte-i18n) | English by default, Traditional Chinese second. Keep all UI strings in translation files. See Responsive layout below. |
 | Backend | Supabase: Postgres, Auth (Google OAuth), Row Level Security, Edge Functions | One provider covers relational transactions, authentication, and access control at low cost. |
 | Local storage | IndexedDB (for example, Dexie) | Persistent drafts and an offline sync queue. |
 | Notifications (Phase 2) | Web Push through the service worker, sent by an Edge Function | No native app required. |
 | Hosting | Cloudflare Pages (free tier) | Static hosting with preview deployments. Cloudflare Pages supports commercial use on its free plan; Vercel's Hobby plan is limited to non-commercial personal use, which matters if the product later charges subscriptions. |
 | CI | GitHub Actions | Lint, type checks, unit tests, database and RLS tests, and build on every pull request. |
+
+### Responsive layout
+
+Every screen must work on a phone and on a desktop. Phone layouts keep large tap targets (at least 48px) and a single-column flow. Desktop layouts use the extra width: wider tables or lists with more columns, and list-plus-detail side by side where a record is selected. Do not stretch a phone layout across a wide window.
 
 The initial scale is one coach and about 5–10 clients. Check current free-tier quotas before creating accounts. Supabase free projects can pause after inactivity and have limited backup options, so keep regular manual exports and re-evaluate the plan before charging coaches. Use separate development and production environments; keep real client data only in production.
 

@@ -1,0 +1,2 @@
+movement_id,name_en,name_zh,pattern,equipment,laterality,load_type,aliases,active,notes,display,pattern_zh,dropdown
+SYN-010,Synthetic computed row,測試計算欄,carry,dumbbell,bilateral,kg,farmer,TRUE,keep,Synthetic computed row (SYN-010),走,Synthetic computed row

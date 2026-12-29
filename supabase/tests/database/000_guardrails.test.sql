@@ -48,7 +48,7 @@ select is_empty(
     from information_schema.role_table_grants
     where table_schema = 'public'
       and grantee = 'anon'
-      and table_name in ('profiles', 'coaches', 'clients')
+      and table_name in ('profiles', 'coaches', 'clients', 'movements')
   $$,
   'anon has no grants on coaching tables'
 );

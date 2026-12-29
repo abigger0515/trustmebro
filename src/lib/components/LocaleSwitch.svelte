@@ -38,7 +38,7 @@
 	}
 
 	button {
-		min-height: 36px;
+		min-height: var(--tap);
 		border-radius: 0;
 		background: transparent;
 		color: var(--muted);

@@ -47,39 +47,41 @@
 		<strong>{m.app_name()}</strong>
 		<LocaleSwitch />
 	</div>
-	<section class="card stack">
-		<p class="muted">{m.tagline()}</p>
-		<h1>{m.sign_in_title()}</h1>
-		<p>{m.sign_in_body()}</p>
+	<div class="home-grid sign-in-grid">
+		<section class="card stack">
+			<p class="muted">{m.tagline()}</p>
+			<h1>{m.sign_in_title()}</h1>
+			<p>{m.sign_in_body()}</p>
 
-		{#if !configured}
-			<h2>{m.config_missing_title()}</h2>
-			<p class="muted">{m.config_missing_body()}</p>
-		{:else}
-			<p class="muted">{m.google_unverified()}</p>
-			<button type="button" onclick={google} disabled={busy || !authState.ready}>
-				{m.sign_in_google()}
-			</button>
-
-			{#if stubEnabled}
-				<div class="stack stub">
-					<h2>{m.stub_title()}</h2>
-					<p class="muted">{m.stub_body()}</p>
-					<button type="button" onclick={() => stub('coach')} disabled={busy}>
-						{m.stub_coach()}
-					</button>
-					<button type="button" class="secondary" onclick={() => stub('visitor')} disabled={busy}>
-						{m.stub_visitor()}
-					</button>
-				</div>
+			{#if !configured}
+				<h2>{m.config_missing_title()}</h2>
+				<p class="muted">{m.config_missing_body()}</p>
+			{:else}
+				<p class="muted">{m.google_unverified()}</p>
+				<button type="button" onclick={google} disabled={busy || !authState.ready}>
+					{m.sign_in_google()}
+				</button>
 			{/if}
-		{/if}
 
-		{#if error}
-			<p class="error">{error}</p>
+			{#if error}
+				<p class="error">{error}</p>
+			{/if}
+			<p class="muted">{m.install_hint()}</p>
+		</section>
+
+		{#if configured && stubEnabled}
+			<section class="card stack stub">
+				<h2>{m.stub_title()}</h2>
+				<p class="muted">{m.stub_body()}</p>
+				<button type="button" onclick={() => stub('coach')} disabled={busy}>
+					{m.stub_coach()}
+				</button>
+				<button type="button" class="secondary" onclick={() => stub('visitor')} disabled={busy}>
+					{m.stub_visitor()}
+				</button>
+			</section>
 		{/if}
-		<p class="muted">{m.install_hint()}</p>
-	</section>
+	</div>
 </main>
 
 <style>
@@ -90,7 +92,6 @@
 	}
 
 	.stub {
-		padding-top: 0.5rem;
-		border-top: 1px solid var(--line);
+		align-content: start;
 	}
 </style>

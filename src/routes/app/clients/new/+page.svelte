@@ -36,16 +36,17 @@
 	<title>{m.client_new_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<main class="page">
-	<section class="card stack">
-		<h1>{m.client_new_title()}</h1>
-		<form class="stack" onsubmit={submit}>
-			<label>
-				{m.client_name()}
-				<input bind:value={displayName} maxlength="80" autocomplete="name" />
-			</label>
-			{#if error}<p class="error">{error}</p>{/if}
-			<button type="submit" disabled={busy}>{m.client_create()}</button>
-		</form>
-	</section>
-</main>
+<section class="card stack">
+	<a class="phone-only muted" href={resolve(localizeHref('/app/clients') as Path)}>
+		{m.clients_back()}
+	</a>
+	<h2>{m.client_new_title()}</h2>
+	<form class="stack" onsubmit={submit}>
+		<label>
+			{m.client_name()}
+			<input bind:value={displayName} maxlength="80" autocomplete="name" />
+		</label>
+		{#if error}<p class="error">{error}</p>{/if}
+		<button type="submit" disabled={busy}>{m.client_create()}</button>
+	</form>
+</section>
