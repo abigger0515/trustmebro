@@ -6,9 +6,11 @@ import {
 	fourthSlotPattern,
 	isDeadliftMovement,
 	patternMatchesSlot,
+	confirmedSessionsForDay,
 	reorderSlots,
 	resizeSets,
-	suggestedSetCount
+	suggestedSetCount,
+	type SessionRecord
 } from './sessions';
 
 function movement(partial: Partial<MovementRecord> = {}): MovementRecord {
@@ -79,6 +81,27 @@ describe('session defaults', () => {
 		expect(resized).toHaveLength(3);
 		expect(resized[2]?.load_kg).toBe('60');
 		expect(resized[2]?.reps).toBe('5');
+	});
+
+	it('lists only confirmed sessions for a given day', () => {
+		const base = {
+			coach_id: 'coach-a',
+			session_type: 'one_to_one' as const,
+			status: 'planned' as const,
+			created_by_kind: 'coach' as const,
+			duration_minutes: 60,
+			notes: '',
+			created_at: '2026-12-29T00:00:00Z',
+			updated_at: '2026-12-29T00:00:00Z'
+		};
+		const sessions: SessionRecord[] = [
+			{ ...base, id: 'draft', performed_on: '2026-12-29', plan_state: 'draft' },
+			{ ...base, id: 'confirmed', performed_on: '2026-12-29', plan_state: 'confirmed' },
+			{ ...base, id: 'other-day', performed_on: '2026-12-30', plan_state: 'confirmed' }
+		];
+		expect(confirmedSessionsForDay(sessions, '2026-12-29').map((session) => session.id)).toEqual([
+			'confirmed'
+		]);
 	});
 
 	it('matches horizontal and vertical variants to the parent slot pattern', () => {

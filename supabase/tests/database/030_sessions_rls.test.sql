@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(30);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -307,6 +307,76 @@ select throws_ok(
   '42501',
   null,
   'coach A cannot create a session in coach B workspace'
+);
+
+select results_eq(
+  $$ select plan_state from public.sessions where id = 'aaaaaaaa-4444-0000-0000-000000000001' $$,
+  $$ values ('draft') $$,
+  'new sessions start as drafts'
+);
+
+select results_eq(
+  $$
+    update public.sessions
+    set plan_state = 'confirmed'
+    where id = 'aaaaaaaa-4444-0000-0000-000000000001'
+    returning plan_state
+  $$,
+  $$ values ('confirmed') $$,
+  'coach A can confirm their own draft'
+);
+
+select throws_ok(
+  $$
+    update public.sessions
+    set created_by_kind = 'agent'
+    where id = 'aaaaaaaa-4444-0000-0000-000000000001'
+  $$,
+  'P0001',
+  'created_by_kind cannot be changed',
+  'created_by_kind cannot be changed after insert'
+);
+
+select throws_ok(
+  $$
+    insert into public.sessions (
+      coach_id, performed_on, session_type, plan_state, created_by_kind
+    ) values (
+      'aaaaaaaa-0000-0000-0000-000000000001',
+      '2026-12-23',
+      'one_to_one',
+      'confirmed',
+      'agent'
+    )
+  $$,
+  'P0001',
+  'agent-created sessions must start as drafts',
+  'an agent cannot insert a confirmed session'
+);
+
+select lives_ok(
+  $$
+    insert into public.sessions (
+      coach_id, performed_on, session_type, plan_state, created_by_kind
+    ) values (
+      'aaaaaaaa-0000-0000-0000-000000000001',
+      '2026-12-23',
+      'one_to_one',
+      'draft',
+      'agent'
+    )
+  $$,
+  'an agent can insert a draft session for the owning coach'
+);
+
+select is_empty(
+  $$
+    update public.sessions
+    set plan_state = 'confirmed'
+    where id = 'bbbbbbbb-4444-0000-0000-000000000002'
+    returning id
+  $$,
+  'coach A cannot confirm coach B sessions'
 );
 
 select throws_ok(

@@ -51,7 +51,7 @@ All primary keys are UUIDs unless noted. Coach-owned tables include coach_id. St
 | client_contraindications | client_id, movement or movement tag, description, default substitute movement. Movement tags such as "loaded hip hinge" let one rule cover a category. |
 | groups, group_members | Named small groups and their clients. |
 | movements | coach_id, original movement_id as an external key, names, pattern, equipment, laterality, load type, aliases, tags, active flag, notes. |
-| sessions | coach_id, date, type (one-to-one, group, homework), status (planned, in progress, finished), optional booking. |
+| sessions | coach_id, date, type (one-to-one, group, homework), status (planned, in progress, finished), plan_state (draft, confirmed), created_by_kind (coach, agent), optional booking. Only confirmed sessions appear on that day's list for running and logging. Agent-created sessions start as drafts. |
 | session_participants | One row per client in a session. |
 | session_slots | Ordered pattern slots within a session: base movement and number of sets. |
 | participant_slots | Per-client movement override for a slot. |

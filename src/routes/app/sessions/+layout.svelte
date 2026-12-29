@@ -4,13 +4,19 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { listClients, listSessionParticipants, listSessions } from '#lib/api.js';
-	import type { SessionRecord } from '#lib/sessions.js';
+	import {
+		listClients,
+		listConfirmedSessionsForDay,
+		listSessionParticipants,
+		listSessions
+	} from '#lib/api.js';
+	import { todayIsoDate, type SessionRecord } from '#lib/sessions.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	let sessions = $state<SessionRecord[]>([]);
+	let todayConfirmed = $state<SessionRecord[]>([]);
 	let namesBySession = $state<Record<string, string>>({});
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -23,12 +29,21 @@
 		return m.session_type_one_to_one();
 	}
 
+	function planLabel(session: SessionRecord): string {
+		return session.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft();
+	}
+
 	async function load() {
 		loading = true;
 		error = null;
 		try {
-			const [sessionRows, clientRows] = await Promise.all([listSessions(), listClients(true)]);
+			const [sessionRows, clientRows, confirmedToday] = await Promise.all([
+				listSessions(),
+				listClients(true),
+				listConfirmedSessionsForDay(todayIsoDate())
+			]);
 			sessions = sessionRows;
+			todayConfirmed = confirmedToday;
 			const names: Record<string, string> = {};
 			await Promise.all(
 				sessionRows.map(async (session) => {
@@ -65,6 +80,24 @@
 			</a>
 		</div>
 
+		<section class="card stack">
+			<h2>{m.sessions_today_confirmed()}</h2>
+			{#if todayConfirmed.length === 0}
+				<p class="muted">{m.sessions_today_empty()}</p>
+			{:else}
+				<ul class="list">
+					{#each todayConfirmed as session (session.id)}
+						<li>
+							<a href={resolve(localizeHref(`/app/sessions/${session.id}`) as Path)}>
+								<span>{namesBySession[session.id] || m.session_no_clients()}</span>
+								<span class="muted">{typeLabel(session.session_type)}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
 		{#if loading}
 			<p>{m.loading()}</p>
 		{:else if error}
@@ -82,7 +115,7 @@
 									{namesBySession[session.id] || m.session_no_clients()}
 								</span>
 							</span>
-							<span class="muted">{typeLabel(session.session_type)}</span>
+							<span class="muted">{planLabel(session)} · {typeLabel(session.session_type)}</span>
 						</a>
 					</li>
 				{/each}
@@ -95,6 +128,7 @@
 							<th>{m.session_clients()}</th>
 							<th>{m.session_type()}</th>
 							<th>{m.session_duration()}</th>
+							<th>{m.session_draft()} / {m.session_plan_confirmed()}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -108,6 +142,7 @@
 								<td>{namesBySession[session.id] || m.session_no_clients()}</td>
 								<td>{typeLabel(session.session_type)}</td>
 								<td>{session.duration_minutes} {m.session_minutes()}</td>
+								<td>{planLabel(session)}</td>
 							</tr>
 						{/each}
 					</tbody>

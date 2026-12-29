@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardReorderDelta } from './slot-dnd';
+import {
+	isSlotDragControl,
+	keyboardReorderDelta,
+	LONG_PRESS_MS,
+	movedBeyond,
+	previewSlotOrder
+} from './slot-dnd';
 import { defaultSlots, reorderSlots } from './sessions';
 
 describe('slot drag and drop', () => {
@@ -11,16 +17,27 @@ describe('slot drag and drop', () => {
 		expect(keyboardReorderDelta('Enter')).toBe(0);
 	});
 
-	it('rewrites slot positions after a drag reorder', () => {
+	it('uses a long-press window that still allows a normal tap or swipe', () => {
+		expect(LONG_PRESS_MS).toBeGreaterThanOrEqual(250);
+		expect(LONG_PRESS_MS).toBeLessThanOrEqual(300);
+		expect(movedBeyond(0, 4, 12)).toBe(false);
+		expect(movedBeyond(0, 16, 12)).toBe(true);
+	});
+
+	it('ignores presses that do not start on an element', () => {
+		expect(isSlotDragControl(null)).toBe(false);
+	});
+
+	it('previews and persists a new slot order', () => {
 		const slots = defaultSlots(null, ['client-a']);
-		const reordered = reorderSlots(slots, 4, 1);
-		expect(reordered.map((slot) => slot.pattern)).toEqual([
+		expect(previewSlotOrder(slots, 4, 1).map((slot) => slot.pattern)).toEqual([
 			'lower_push',
 			'core',
 			'upper_push',
 			'lower_pull',
 			'upper_pull'
 		]);
+		const reordered = reorderSlots(slots, 4, 1);
 		expect(reordered.map((slot) => slot.position)).toEqual([1, 2, 3, 4, 5]);
 	});
 });

@@ -3,6 +3,8 @@ import { MOVEMENT_PATTERNS } from './movements';
 
 export const SESSION_TYPES = ['one_to_one', 'group', 'homework'] as const;
 export const SESSION_STATUSES = ['planned', 'in_progress', 'finished'] as const;
+export const SESSION_PLAN_STATES = ['draft', 'confirmed'] as const;
+export const SESSION_CREATORS = ['coach', 'agent'] as const;
 export const CONTRAINDICATION_DECISIONS = ['none', 'substituted', 'kept'] as const;
 export const DEFAULT_SESSION_MINUTES = 60;
 export const DEFAULT_SET_COUNT = 3;
@@ -10,6 +12,8 @@ export const DEADLIFT_SET_COUNT = 1;
 
 export type SessionType = (typeof SESSION_TYPES)[number];
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
+export type SessionPlanState = (typeof SESSION_PLAN_STATES)[number];
+export type SessionCreator = (typeof SESSION_CREATORS)[number];
 export type ContraindicationDecision = (typeof CONTRAINDICATION_DECISIONS)[number];
 
 export type SessionRecord = {
@@ -18,6 +22,8 @@ export type SessionRecord = {
 	performed_on: string;
 	session_type: SessionType;
 	status: SessionStatus;
+	plan_state: SessionPlanState;
+	created_by_kind: SessionCreator;
 	duration_minutes: number;
 	notes: string;
 	created_at: string;
@@ -98,11 +104,26 @@ export type SlotDraft = {
 export type SessionDraft = {
 	performed_on: string;
 	session_type: SessionType;
+	plan_state: SessionPlanState;
+	created_by_kind: SessionCreator;
 	duration_minutes: number;
 	notes: string;
 	participant_ids: string[];
 	slots: SlotDraft[];
 };
+
+export function isConfirmedSession(session: Pick<SessionRecord, 'plan_state'>): boolean {
+	return session.plan_state === 'confirmed';
+}
+
+export function confirmedSessionsForDay(
+	sessions: SessionRecord[],
+	performedOn: string
+): SessionRecord[] {
+	return sessions.filter(
+		(session) => session.performed_on === performedOn && isConfirmedSession(session)
+	);
+}
 
 export function isUpperPullPattern(pattern: string | null | undefined): boolean {
 	return (

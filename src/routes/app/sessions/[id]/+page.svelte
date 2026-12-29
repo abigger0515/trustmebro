@@ -10,6 +10,7 @@
 		listContraindications,
 		listMovements,
 		listSetLogsForClients,
+		confirmSession,
 		loadSessionDraft,
 		savePlannedSession
 	} from '#lib/api.js';
@@ -40,7 +41,16 @@
 		type SlotDraft
 	} from '#lib/sessions.js';
 	import type { SetLogRecord } from '#lib/set-logs.js';
-	import { keyboardReorderDelta, slotIndexFromPoint } from '#lib/slot-dnd.js';
+	import {
+		isSlotDragControl,
+		keyboardReorderDelta,
+		LONG_PRESS_MS,
+		MOUSE_DRAG_THRESHOLD_PX,
+		movedBeyond,
+		previewSlotOrder,
+		slotIndexFromPoint,
+		TOUCH_SCROLL_CANCEL_PX
+	} from '#lib/slot-dnd.js';
 
 	let draft = $state<SessionDraft | null>(null);
 	let clients = $state<ClientRecord[]>([]);
@@ -52,10 +62,38 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state(false);
-	let dragFrom = $state<number | null>(null);
-	let dragOver = $state<number | null>(null);
+	let autosaved = $state(false);
+	let hydrated = $state(false);
+	let skipAutosave = $state(true);
+	let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+	let draggedId = $state<string | null>(null);
+	let dragIndex = $state<number | null>(null);
+	let liftX = $state(0);
+	let liftY = $state(0);
+	let liftWidth = $state(0);
 	let slotGrid = $state<HTMLElement | null>(null);
+	let pressTimer: ReturnType<typeof setTimeout> | null = null;
+	let pendingPress: {
+		slotId: string;
+		pointerId: number;
+		startX: number;
+		startY: number;
+		pointerType: string;
+		card: HTMLElement;
+		allowDrag: boolean;
+	} | null = null;
+	let grabOffsetX = 0;
+	let grabOffsetY = 0;
+	let manualScroll = false;
+	let lastTouchY = 0;
 	const locale = $derived(getLocale());
+	const displaySlots = $derived.by(() => {
+		if (!draft) return [];
+		if (!draggedId || dragIndex === null) return draft.slots;
+		const from = draft.slots.findIndex((slot) => slot.id === draggedId);
+		return from < 0 ? draft.slots : previewSlotOrder(draft.slots, from, dragIndex);
+	});
+	const draggedSlot = $derived(draft?.slots.find((slot) => slot.id === draggedId) ?? null);
 
 	function clientName(id: string): string {
 		return clients.find((client) => client.id === id)?.display_name ?? '';
@@ -153,13 +191,46 @@
 			error = m.error_generic();
 		} finally {
 			loading = false;
+			hydrated = true;
+			skipAutosave = true;
 		}
 	}
 
 	$effect(() => {
 		void page.params.id;
+		hydrated = false;
+		skipAutosave = true;
 		void load();
 	});
+
+	$effect(() => {
+		if (!draft || !hydrated || loading || draggedId) return;
+		const snapshot = JSON.stringify(draft);
+		if (skipAutosave) {
+			skipAutosave = false;
+			return;
+		}
+		if (autosaveTimer) clearTimeout(autosaveTimer);
+		autosaveTimer = setTimeout(() => {
+			void autosave(snapshot);
+		}, 700);
+		return () => {
+			if (autosaveTimer) clearTimeout(autosaveTimer);
+		};
+	});
+
+	async function autosave(snapshot: string) {
+		if (!draft || !authState.coach) return;
+		if (JSON.stringify(draft) !== snapshot) return;
+		if (sessionNeedsDecision(draft.slots, rulesByClient, movements)) return;
+		try {
+			await savePlannedSession(authState.coach.id, page.params.id ?? '', draft);
+			autosaved = draft.plan_state === 'draft';
+			saved = false;
+		} catch {
+			error = m.error_generic();
+		}
+	}
 
 	function updateSlot(index: number, next: SlotDraft) {
 		if (!draft) return;
@@ -251,37 +322,144 @@
 		saved = false;
 	}
 
-	function startDrag(event: PointerEvent, index: number) {
-		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		event.preventDefault();
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-		dragFrom = index;
-		dragOver = index;
-	}
-
-	function moveDrag(event: PointerEvent) {
-		if (dragFrom === null) return;
-		const edge = 72;
-		if (event.clientY < edge) window.scrollBy(0, -18);
-		else if (event.clientY > window.innerHeight - edge) window.scrollBy(0, 18);
-		const next = slotIndexFromPoint(event.clientX, event.clientY, slotGrid ?? document);
-		if (next !== null) dragOver = next;
-	}
-
-	function endDrag() {
-		if (draft && dragFrom !== null && dragOver !== null && dragFrom !== dragOver) {
-			draft = { ...draft, slots: reorderSlots(draft.slots, dragFrom, dragOver) };
-			saved = false;
+	function clearPress() {
+		if (pressTimer) {
+			clearTimeout(pressTimer);
+			pressTimer = null;
 		}
-		dragFrom = null;
-		dragOver = null;
+		pendingPress = null;
+		manualScroll = false;
+		window.removeEventListener('pointermove', onWindowPointerMove);
+		window.removeEventListener('pointerup', onWindowPointerUp);
+		window.removeEventListener('pointercancel', onWindowPointerUp);
+		window.removeEventListener('touchmove', onWindowTouchMove);
+		window.removeEventListener('touchend', onWindowTouchEnd);
+		window.removeEventListener('touchcancel', onWindowTouchEnd);
 	}
 
-	function onHandleKey(event: KeyboardEvent, index: number) {
+	function onWindowTouchMove(event: TouchEvent) {
+		if (!draggedId) return;
+		event.preventDefault();
+		const touch = event.touches[0];
+		if (!touch) return;
+		updateLift(touch.clientX, touch.clientY);
+	}
+
+	function onWindowTouchEnd() {
+		if (!draggedId) return;
+		finishDrop();
+	}
+
+	function updateLift(clientX: number, clientY: number) {
+		liftX = clientX - grabOffsetX;
+		liftY = clientY - grabOffsetY;
+		const edge = 72;
+		if (clientY < edge) window.scrollBy(0, -18);
+		else if (clientY > window.innerHeight - edge) window.scrollBy(0, 18);
+		const next = slotIndexFromPoint(clientX, clientY, slotGrid ?? document);
+		if (next !== null) dragIndex = next;
+	}
+
+	function finishDrop() {
+		if (draft && draggedId && dragIndex !== null) {
+			const from = draft.slots.findIndex((slot) => slot.id === draggedId);
+			if (from >= 0 && from !== dragIndex) {
+				draft = { ...draft, slots: reorderSlots(draft.slots, from, dragIndex) };
+				saved = false;
+			}
+		}
+		document.body.classList.remove('slot-dragging');
+		draggedId = null;
+		dragIndex = null;
+		clearPress();
+	}
+
+	function beginDrag(press: NonNullable<typeof pendingPress>, clientX: number, clientY: number) {
+		const rect = press.card.getBoundingClientRect();
+		grabOffsetX = clientX - rect.left;
+		grabOffsetY = clientY - rect.top;
+		liftWidth = rect.width;
+		liftX = rect.left;
+		liftY = rect.top;
+		draggedId = press.slotId;
+		dragIndex = draft?.slots.findIndex((slot) => slot.id === press.slotId) ?? null;
+		document.body.classList.add('slot-dragging');
+		if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+			navigator.vibrate(18);
+		}
+	}
+
+	function onCardPointerDown(event: PointerEvent, slotId: string) {
+		if (draggedId) return;
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		const allowDrag = !isSlotDragControl(event.target);
+		if (!allowDrag && event.pointerType === 'mouse') return;
+		pendingPress = {
+			slotId,
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startY: event.clientY,
+			pointerType: event.pointerType,
+			card: event.currentTarget as HTMLElement,
+			allowDrag
+		};
+		manualScroll = false;
+		lastTouchY = event.clientY;
+		window.addEventListener('pointermove', onWindowPointerMove);
+		window.addEventListener('pointerup', onWindowPointerUp);
+		window.addEventListener('pointercancel', onWindowPointerUp);
+		window.addEventListener('touchmove', onWindowTouchMove, { passive: false });
+		window.addEventListener('touchend', onWindowTouchEnd);
+		window.addEventListener('touchcancel', onWindowTouchEnd);
+		if (allowDrag && event.pointerType !== 'mouse') {
+			pressTimer = setTimeout(() => {
+				if (!pendingPress?.allowDrag) return;
+				beginDrag(pendingPress, pendingPress.startX, pendingPress.startY);
+				pressTimer = null;
+			}, LONG_PRESS_MS);
+		}
+	}
+
+	function onWindowPointerMove(event: PointerEvent) {
+		if (pendingPress && event.pointerId !== pendingPress.pointerId) return;
+		if (!draggedId && pendingPress) {
+			const dx = event.clientX - pendingPress.startX;
+			const dy = event.clientY - pendingPress.startY;
+			if (pendingPress.pointerType === 'mouse') {
+				if (pendingPress.allowDrag && movedBeyond(dx, dy, MOUSE_DRAG_THRESHOLD_PX)) {
+					beginDrag(pendingPress, event.clientX, event.clientY);
+				}
+				return;
+			}
+			if (manualScroll || movedBeyond(dx, dy, TOUCH_SCROLL_CANCEL_PX)) {
+				if (pressTimer) {
+					clearTimeout(pressTimer);
+					pressTimer = null;
+				}
+				manualScroll = true;
+				window.scrollBy(0, lastTouchY - event.clientY);
+				lastTouchY = event.clientY;
+			}
+			return;
+		}
+		if (!draggedId) return;
+		event.preventDefault();
+		updateLift(event.clientX, event.clientY);
+	}
+
+	function onWindowPointerUp(event: PointerEvent) {
+		if (event.type === 'pointercancel' && draggedId) return;
+		if (pendingPress && event.pointerId !== pendingPress.pointerId) return;
+		finishDrop();
+	}
+
+	function onCardKey(event: KeyboardEvent, slotId: string) {
+		if (event.target !== event.currentTarget || !draft) return;
 		const delta = keyboardReorderDelta(event.key);
 		if (!delta) return;
 		event.preventDefault();
-		moveSlot(index, delta);
+		const index = draft.slots.findIndex((slot) => slot.id === slotId);
+		if (index >= 0) moveSlot(index, delta);
 	}
 
 	function addSlot() {
@@ -332,6 +510,28 @@
 		try {
 			await savePlannedSession(authState.coach.id, page.params.id ?? '', draft);
 			saved = true;
+			autosaved = false;
+		} catch {
+			error = m.error_generic();
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function confirmCurrent() {
+		if (!draft || !authState.coach) return;
+		if (sessionNeedsDecision(draft.slots, rulesByClient, movements)) {
+			error = m.session_decision_required();
+			return;
+		}
+		busy = true;
+		error = null;
+		try {
+			draft = { ...draft, plan_state: 'confirmed' };
+			await savePlannedSession(authState.coach.id, page.params.id ?? '', draft);
+			await confirmSession(page.params.id ?? '');
+			saved = true;
+			autosaved = false;
 		} catch {
 			error = m.error_generic();
 		} finally {
@@ -355,7 +555,20 @@
 	{:else}
 		<form class="stack" onsubmit={save}>
 			<section class="card stack">
-				<h2>{m.session_edit_title()}</h2>
+				<div class="spread">
+					<h2>{m.session_edit_title()}</h2>
+					<span class="muted">
+						{draft.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft()}
+					</span>
+				</div>
+				{#if draft.plan_state === 'draft'}
+					<button type="button" disabled={busy} onclick={confirmCurrent}>
+						{m.session_confirm()}
+					</button>
+				{/if}
+				{#if saved}<p class="ok">
+						{draft.plan_state === 'confirmed' ? m.session_confirmed() : m.session_saved()}
+					</p>{/if}
 				<div class="form-grid">
 					<label>
 						{m.session_date()}
@@ -401,165 +614,162 @@
 
 			<p class="muted">{m.session_reorder_help()}</p>
 			<div class="slot-grid" bind:this={slotGrid}>
-				{#each draft.slots as slot, index (slot.id)}
-					<section
-						class={[
-							'card',
-							'stack',
-							'slot-card',
-							{
-								dragging: dragFrom === index,
-								'drop-target': dragFrom !== null && dragOver === index && dragFrom !== index
-							}
-						]}
+				{#each displaySlots as slot, index (slot.id)}
+					<!-- Keyboard reordering needs a focusable card without a visible handle. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+					<div
+						class={['card', 'stack', 'slot-card', { placeholder: draggedId === slot.id }]}
 						data-slot-index={index}
+						role="group"
+						tabindex="0"
+						aria-label={`${patternLabel(slot.pattern)}. ${m.session_reorder_slot()}`}
+						onpointerdown={(event) => onCardPointerDown(event, slot.id)}
+						onkeydown={(event) => onCardKey(event, slot.id)}
 					>
-						<div class="spread">
+						{#if draggedId === slot.id}
 							<h3>{patternLabel(slot.pattern)}</h3>
-							<button
-								type="button"
-								class="drag-handle"
-								aria-label={m.session_reorder_slot()}
-								onpointerdown={(event) => startDrag(event, index)}
-								onpointermove={moveDrag}
-								onpointerup={endDrag}
-								onpointercancel={endDrag}
-								onkeydown={(event) => onHandleKey(event, index)}
-							>
-								<span class="drag-handle-grip" aria-hidden="true">
-									<span></span>
-									<span></span>
-									<span></span>
-								</span>
-							</button>
-						</div>
-						<label>
-							{m.movement_pattern()}
-							<select
-								value={slot.pattern}
-								onchange={(event) =>
-									updateSlot(index, {
-										...slot,
-										pattern: event.currentTarget.value as SlotDraft['pattern']
-									})}
-							>
-								{#each MOVEMENT_PATTERNS as pattern (pattern)}
-									<option value={pattern}>{patternLabel(pattern)}</option>
-								{/each}
-							</select>
-						</label>
-						<SlotMovementSelect
-							{movements}
-							pattern={slot.pattern}
-							value={slot.movement_id ?? ''}
-							includeId={slot.movement_id}
-							onchange={(value: string) => onMovementChange(index, value)}
-						/>
-						{#if slotParticipant(slot)?.contraindication_decision === 'substituted'}
+						{:else}
+							<div class="spread">
+								<h3>{patternLabel(slot.pattern)}</h3>
+							</div>
 							<label>
-								{m.session_client_movement()}
+								{m.movement_pattern()}
 								<select
-									value={slotParticipant(slot)?.movement_id ?? ''}
+									value={slot.pattern}
 									onchange={(event) =>
-										chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
+										updateSlot(index, {
+											...slot,
+											pattern: event.currentTarget.value as SlotDraft['pattern']
+										})}
 								>
-									{#each movements.filter((movement) => movement.active || movement.id === slotParticipant(slot)?.movement_id) as movement (movement.id)}
-										<option value={movement.id}>{movementLabel(movement, locale)}</option>
+									{#each MOVEMENT_PATTERNS as pattern (pattern)}
+										<option value={pattern}>{patternLabel(pattern)}</option>
 									{/each}
 								</select>
 							</label>
-						{/if}
-						<label>
-							{m.session_sets()}
-							<input
-								type="number"
-								min="1"
-								max="20"
-								value={slot.set_count}
-								onchange={(event) => onSetCountChange(index, event.currentTarget.value)}
+							<SlotMovementSelect
+								{movements}
+								pattern={slot.pattern}
+								value={slot.movement_id ?? ''}
+								includeId={slot.movement_id}
+								onchange={(value: string) => onMovementChange(index, value)}
 							/>
-						</label>
+							{#if slotParticipant(slot)?.contraindication_decision === 'substituted'}
+								<label>
+									{m.session_client_movement()}
+									<select
+										value={slotParticipant(slot)?.movement_id ?? ''}
+										onchange={(event) =>
+											chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
+									>
+										{#each movements.filter((movement) => movement.active || movement.id === slotParticipant(slot)?.movement_id) as movement (movement.id)}
+											<option value={movement.id}>{movementLabel(movement, locale)}</option>
+										{/each}
+									</select>
+								</label>
+							{/if}
+							<label>
+								{m.session_sets()}
+								<input
+									type="number"
+									min="1"
+									max="20"
+									value={slot.set_count}
+									onchange={(event) => onSetCountChange(index, event.currentTarget.value)}
+								/>
+							</label>
 
-						{#if slotParticipant(slot) && slot.movement_id}
-							{#if slotParticipant(slot)?.contraindication_decision === 'substituted' && slotEffectiveMovement(slot)}
-								<p class="warn">{substitutedLabel(slot)}</p>
-							{:else if slotNeedsDecision(slot)}
-								<div class="warn stack">
-									<p>{m.session_contraindication_warning()}</p>
-									<div class="row">
-										<button type="button" onclick={() => keepMovement(index, slotClientId(slot))}>
-											{m.session_keep_movement()}
-										</button>
+							{#if slotParticipant(slot) && slot.movement_id}
+								{#if slotParticipant(slot)?.contraindication_decision === 'substituted' && slotEffectiveMovement(slot)}
+									<p class="warn">{substitutedLabel(slot)}</p>
+								{:else if slotNeedsDecision(slot)}
+									<div class="warn stack">
+										<p>{m.session_contraindication_warning()}</p>
+										<div class="row">
+											<button type="button" onclick={() => keepMovement(index, slotClientId(slot))}>
+												{m.session_keep_movement()}
+											</button>
+										</div>
+										<label>
+											{m.session_choose_substitute()}
+											<select
+												onchange={(event) =>
+													chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
+											>
+												<option value="">{m.movement_choose()}</option>
+												{#each movements.filter((movement) => movement.active) as movement (movement.id)}
+													<option value={movement.id}>{movementLabel(movement, locale)}</option>
+												{/each}
+											</select>
+										</label>
 									</div>
-									<label>
-										{m.session_choose_substitute()}
-										<select
-											onchange={(event) =>
-												chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
-										>
-											<option value="">{m.movement_choose()}</option>
-											{#each movements.filter((movement) => movement.active) as movement (movement.id)}
-												<option value={movement.id}>{movementLabel(movement, locale)}</option>
-											{/each}
-										</select>
-									</label>
-								</div>
-							{:else if slotParticipant(slot)?.contraindication_decision === 'kept'}
-								<p class="warn">{m.session_kept_warning()}</p>
-							{/if}
+								{:else if slotParticipant(slot)?.contraindication_decision === 'kept'}
+									<p class="warn">{m.session_kept_warning()}</p>
+								{/if}
 
-							{#if slotLastResult(slot)}
-								<p class="ok">{lastResultLabel(slot)}</p>
-							{:else}
-								<p class="muted">{m.session_no_history()}</p>
-							{/if}
+								{#if slotLastResult(slot)}
+									<p class="ok">{lastResultLabel(slot)}</p>
+								{:else}
+									<p class="muted">{m.session_no_history()}</p>
+								{/if}
 
-							<div class="set-grid">
-								{#each slotParticipant(slot)?.sets ?? [] as set (set.set_number)}
-									<div class="set-row">
-										<span>{m.session_set_n({ n: String(set.set_number) })}</span>
-										{#if slotEffectiveMovement(slot)?.load_type === 'band'}
-											<input bind:value={set.band_label} placeholder={m.session_band()} />
-										{:else if slotEffectiveMovement(slot)?.load_type === 'time'}
+								<div class="set-grid">
+									{#each slotParticipant(slot)?.sets ?? [] as set (set.set_number)}
+										<div class="set-row">
+											<span>{m.session_set_n({ n: String(set.set_number) })}</span>
+											{#if slotEffectiveMovement(slot)?.load_type === 'band'}
+												<input bind:value={set.band_label} placeholder={m.session_band()} />
+											{:else if slotEffectiveMovement(slot)?.load_type === 'time'}
+												<input
+													bind:value={set.duration_seconds}
+													inputmode="numeric"
+													placeholder={m.session_seconds()}
+												/>
+											{:else}
+												<input
+													bind:value={set.load_kg}
+													inputmode="decimal"
+													placeholder={m.session_load()}
+												/>
+											{/if}
 											<input
-												bind:value={set.duration_seconds}
+												bind:value={set.reps}
 												inputmode="numeric"
-												placeholder={m.session_seconds()}
+												placeholder={m.session_reps()}
 											/>
-										{:else}
-											<input
-												bind:value={set.load_kg}
-												inputmode="decimal"
-												placeholder={m.session_load()}
-											/>
-										{/if}
-										<input
-											bind:value={set.reps}
-											inputmode="numeric"
-											placeholder={m.session_reps()}
-										/>
-									</div>
-								{/each}
-							</div>
-						{/if}
+										</div>
+									{/each}
+								</div>
+							{/if}
 
-						<button
-							type="button"
-							class="secondary"
-							disabled={draft.slots.length <= 1}
-							onclick={() => removeSlot(index)}
-						>
-							{m.session_remove_slot()}
-						</button>
-					</section>
+							<button
+								type="button"
+								class="secondary"
+								disabled={draft.slots.length <= 1}
+								onclick={() => removeSlot(index)}
+							>
+								{m.session_remove_slot()}
+							</button>
+						{/if}
+					</div>
 				{/each}
 			</div>
+
+			{#if draggedSlot}
+				<section
+					class="card stack slot-lift"
+					style={`left:${liftX}px;top:${liftY}px;width:${liftWidth}px`}
+				>
+					<h3>{patternLabel(draggedSlot.pattern)}</h3>
+				</section>
+			{/if}
 
 			<div class="row">
 				<button type="button" class="secondary" onclick={addSlot}>{m.session_add_slot()}</button>
 				<button type="submit" disabled={busy}>{m.session_save()}</button>
 			</div>
-			{#if saved}<p class="ok">{m.session_saved()}</p>{/if}
+			{#if autosaved}<p class="ok">{m.session_autosaved()}</p>{/if}
 			{#if error}<p class="error">{error}</p>{/if}
 		</form>
 	{/if}

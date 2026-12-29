@@ -186,6 +186,8 @@ SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
 - The coach signs in with Google, or with the local stub during development.
 - After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, plan sessions from pattern slots, record client contraindications, and set a default currency (initial default TWD).
 - New sessions default to 60 minutes and the slot order lower push, upper push, lower pull, upper pull or Power, then Core. Planned load and reps prefill from that client's latest logged result, or stay empty when there is no history.
+- A session starts as a Draft and autosaves while the coach edits it. Confirm session marks it Confirmed. Only confirmed sessions belong on that day's list for running and logging. A confirmed session can still be edited.
+- `created_by_kind` records whether the coach or an agent created the session. Agent-created sessions start as drafts.
 - Homework sessions are stored as homework so later Finish work can skip package consumption.
 - New movements get an automatic `movement_id`. The create form asks for a required English name and an optional Traditional Chinese name.
 - Lists, selectors, and detail views show one name for the current UI language: Traditional Chinese uses `name_zh` and falls back to `name_en` when the Chinese name is empty; English uses `name_en`. Search still matches English, Chinese, and aliases in either language.

@@ -254,6 +254,30 @@ function asPlannedSet(row: PlannedSetRecord): PlannedSetRecord {
 	};
 }
 
+export async function listConfirmedSessionsForDay(performedOn: string): Promise<SessionRecord[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('sessions')
+		.select('*')
+		.eq('performed_on', performedOn)
+		.eq('plan_state', 'confirmed')
+		.order('created_at');
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function confirmSession(sessionId: string): Promise<SessionRecord> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('sessions')
+		.update({ plan_state: 'confirmed' })
+		.eq('id', sessionId)
+		.select('*')
+		.single();
+	if (error) throw error;
+	return data;
+}
+
 export async function listSessions(): Promise<SessionRecord[]> {
 	const supabase = requireClient();
 	const { data, error } = await supabase
@@ -332,6 +356,8 @@ export async function createPlannedSession(
 			performed_on: input.performed_on,
 			session_type: input.session_type,
 			status: 'planned',
+			plan_state: 'draft',
+			created_by_kind: 'coach',
 			duration_minutes: input.duration_minutes ?? DEFAULT_SESSION_MINUTES,
 			notes: ''
 		})
@@ -384,6 +410,8 @@ export async function loadSessionDraft(sessionId: string): Promise<SessionDraft 
 	return {
 		performed_on: session.performed_on,
 		session_type: session.session_type,
+		plan_state: session.plan_state,
+		created_by_kind: session.created_by_kind,
 		duration_minutes: session.duration_minutes,
 		notes: session.notes,
 		participant_ids: participantRows.map((row) => row.client_id),
@@ -502,6 +530,7 @@ export async function savePlannedSession(
 		.update({
 			performed_on: draft.performed_on,
 			session_type: draft.session_type,
+			plan_state: draft.plan_state,
 			duration_minutes: draft.duration_minutes,
 			notes: draft.notes.trim()
 		})

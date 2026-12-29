@@ -406,6 +406,8 @@ export type Database = {
 					performed_on: string;
 					session_type: 'one_to_one' | 'group' | 'homework';
 					status: 'planned' | 'in_progress' | 'finished';
+					plan_state: 'draft' | 'confirmed';
+					created_by_kind: 'coach' | 'agent';
 					duration_minutes: number;
 					notes: string;
 					created_at: string;
@@ -417,6 +419,8 @@ export type Database = {
 					performed_on: string;
 					session_type?: 'one_to_one' | 'group' | 'homework';
 					status?: 'planned' | 'in_progress' | 'finished';
+					plan_state?: 'draft' | 'confirmed';
+					created_by_kind?: 'coach' | 'agent';
 					duration_minutes?: number;
 					notes?: string;
 					created_at?: string;
@@ -428,6 +432,8 @@ export type Database = {
 					performed_on?: string;
 					session_type?: 'one_to_one' | 'group' | 'homework';
 					status?: 'planned' | 'in_progress' | 'finished';
+					plan_state?: 'draft' | 'confirmed';
+					created_by_kind?: 'coach' | 'agent';
 					duration_minutes?: number;
 					notes?: string;
 					created_at?: string;
