@@ -4,6 +4,11 @@ dist/
 build/
 .vite/
 .svelte-kit/
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
 
 # Tests
 coverage/
@@ -29,9 +34,15 @@ exports/
 *.xlsx
 !tests/fixtures/**/*.csv
 
+# Paraglide generated output
+src/lib/paraglide/
+project.inlang/cache/
+
 # Editor and OS
 .DS_Store
 Thumbs.db
 .idea/
 *.log
 *.local
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
