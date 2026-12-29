@@ -211,6 +211,15 @@ export function isValidMovementId(value: string): boolean {
 	return id.length >= 1 && id.length <= 64;
 }
 
+export function generateMovementId(): string {
+	return `mov_${crypto.randomUUID().replaceAll('-', '')}`;
+}
+
+export function ensureMovementId(value: string): string {
+	const id = normalizeMovementId(value);
+	return id || generateMovementId();
+}
+
 export function isValidMovementName(value: string): boolean {
 	const name = value.trim();
 	return name.length >= 1 && name.length <= 120;
@@ -250,7 +259,7 @@ export function draftFromRecord(record: MovementRecord): MovementDraft {
 
 export function validateDraft(draft: MovementDraft): MovementField[] {
 	const errors: MovementField[] = [];
-	if (!isValidMovementId(draft.movement_id)) errors.push('movement_id');
+	if (draft.movement_id && !isValidMovementId(draft.movement_id)) errors.push('movement_id');
 	if (!isValidMovementName(draft.name_en)) errors.push('name_en');
 	if (draft.name_zh.trim().length > 120) errors.push('name_zh');
 	if (!draft.pattern || !MOVEMENT_PATTERNS.includes(draft.pattern)) errors.push('pattern');

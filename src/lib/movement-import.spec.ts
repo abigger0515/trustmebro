@@ -34,7 +34,7 @@ describe('movement CSV import', () => {
 	it('shows invalid rows before saving', () => {
 		const preview = previewMovementImport(fixture('movements-invalid.csv'), []);
 		expect(preview.counts.invalid).toBeGreaterThan(0);
-		expect(preview.rows.some((row) => row.errors.includes('missing_movement_id'))).toBe(true);
+		expect(preview.rows.some((row) => row.errors.includes('missing_name_en'))).toBe(true);
 		expect(preview.rows.some((row) => row.errors.includes('invalid_load_type'))).toBe(true);
 		expect(preview.rows.some((row) => row.errors.includes('invalid_pattern'))).toBe(true);
 		expect(preview.rows.some((row) => row.errors.includes('duplicate_movement_id'))).toBe(true);
@@ -63,5 +63,24 @@ describe('movement CSV import', () => {
 		expect(changed.rows.find((row) => row.draft?.movement_id === 'SYN-001')?.changes).toContain(
 			'name_en'
 		);
+	});
+
+	it('keeps provided movement ids and generates ids for rows without one', () => {
+		const preview = previewMovementImport(fixture('movements-missing-id.csv'), []);
+		expect(preview.fileError).toBeNull();
+		expect(preview.counts.create).toBe(2);
+		expect(preview.counts.invalid).toBe(0);
+		const generated = preview.rows.find((row) => row.draft?.name_en === 'Generated id squat');
+		const kept = preview.rows.find((row) => row.draft?.name_en === 'Kept identifier');
+		expect(generated?.draft?.movement_id.startsWith('mov_')).toBe(true);
+		expect(generated?.draft?.name_zh).toBe('');
+		expect(kept?.draft?.movement_id.startsWith('mov_')).toBe(true);
+		expect(kept?.draft?.movement_id).not.toBe(generated?.draft?.movement_id);
+
+		const withId = previewMovementImport(
+			'movement_id,name_en,name_zh,pattern,load_type\nSYN-KEEP,Kept identifier,保留編號,carry,kg\n',
+			[]
+		);
+		expect(withId.rows[0]?.draft?.movement_id).toBe('SYN-KEEP');
 	});
 });

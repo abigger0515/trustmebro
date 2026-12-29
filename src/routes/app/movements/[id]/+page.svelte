@@ -7,7 +7,13 @@
 	import { getMovement, setMovementActive, updateMovement } from '#lib/api.js';
 	import MovementForm from '#lib/components/MovementForm.svelte';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
-	import { draftFromRecord, emptyMovementDraft, type MovementRecord } from '#lib/movements.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import {
+		draftFromRecord,
+		emptyMovementDraft,
+		movementLabel,
+		type MovementRecord
+	} from '#lib/movements.js';
 
 	let movement = $state<MovementRecord | null>(null);
 	let draft = $state(emptyMovementDraft());
@@ -15,6 +21,7 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state(false);
+	const locale = $derived(getLocale());
 
 	async function load() {
 		loading = true;
@@ -82,7 +89,7 @@
 	{:else if !movement}
 		<h2>{m.movement_not_found()}</h2>
 	{:else}
-		<h2>{m.movement_edit_title()}</h2>
+		<h2>{movementLabel(movement, locale)}</h2>
 		{#if !movement.active}
 			<p class="muted">{m.movement_inactive_help()}</p>
 		{/if}

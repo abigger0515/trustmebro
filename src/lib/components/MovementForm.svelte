@@ -32,7 +32,7 @@
 		if (hydrated) return;
 		aliasesText = joinList(draft.aliases);
 		tagsText = joinList(draft.tags);
-		if (draft.movement_id || draft.name_en) hydrated = true;
+		if (draft.name_en || draft.name_zh) hydrated = true;
 	});
 
 	function submit(event: Event) {
@@ -51,15 +51,11 @@
 <form class="stack movement-form" onsubmit={submit}>
 	<div class="form-grid">
 		<label>
-			{m.movement_id()}
-			<input bind:value={draft.movement_id} maxlength="64" autocomplete="off" />
-		</label>
-		<label>
 			{m.movement_name_en()}
-			<input bind:value={draft.name_en} maxlength="120" />
+			<input bind:value={draft.name_en} maxlength="120" required />
 		</label>
 		<label>
-			{m.movement_name_zh()}
+			{m.movement_name_zh_optional()}
 			<input bind:value={draft.name_zh} maxlength="120" />
 		</label>
 		<label>

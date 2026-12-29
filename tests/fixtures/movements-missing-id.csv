@@ -1,0 +1,3 @@
+name_en,name_zh,pattern,equipment,laterality,load_type,aliases,active,notes
+Generated id squat,,lower_push,barbell,bilateral,kg,no-zh-alias,TRUE,English only
+Kept identifier,保留編號,carry,dumbbell,bilateral,kg,,TRUE,

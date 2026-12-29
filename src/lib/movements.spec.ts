@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	filterMovements,
+	generateMovementId,
 	matchesMovementQuery,
+	movementLabel,
 	parseLoadType,
 	parsePattern,
 	selectableMovements,
@@ -58,13 +60,28 @@ describe('movement helpers', () => {
 		expect(matchesMovementQuery(row, 'bench')).toBe(false);
 	});
 
+	it('shows one name for the current UI language and falls back to English', () => {
+		const bilingual = movement();
+		const englishOnly = movement({ name_zh: '' });
+		expect(movementLabel(bilingual, 'en')).toBe('Back squat');
+		expect(movementLabel(bilingual, 'zh-tw')).toBe('背蹲');
+		expect(movementLabel(englishOnly, 'zh-tw')).toBe('Back squat');
+		expect(movementLabel(englishOnly, 'en')).toBe('Back squat');
+	});
+
+	it('generates a movement id when none is provided', () => {
+		const id = generateMovementId();
+		expect(id.startsWith('mov_')).toBe(true);
+		expect(id.length).toBeLessThanOrEqual(64);
+	});
+
 	it('hides inactive movements from selectors and new-session lists', () => {
 		const rows = [movement(), movement({ id: '2', movement_id: 'SYN-002', active: false })];
 		expect(selectableMovements(rows).map((row) => row.movement_id)).toEqual(['SYN-001']);
 		expect(filterMovements(rows, { includeInactive: true })).toHaveLength(2);
 	});
 
-	it('requires a movement id, English name, pattern, and load type', () => {
+	it('requires an English name, pattern, and load type, and allows an empty Chinese name', () => {
 		expect(
 			validateDraft({
 				movement_id: '',
@@ -79,6 +96,21 @@ describe('movement helpers', () => {
 				active: true,
 				notes: ''
 			})
-		).toEqual(['movement_id', 'name_en', 'pattern', 'load_type']);
+		).toEqual(['name_en', 'pattern', 'load_type']);
+		expect(
+			validateDraft({
+				movement_id: '',
+				name_en: 'Back squat',
+				name_zh: '',
+				pattern: 'lower_push',
+				equipment: '',
+				laterality: '',
+				load_type: 'kg',
+				aliases: [],
+				tags: [],
+				active: true,
+				notes: ''
+			})
+		).toEqual([]);
 	});
 });

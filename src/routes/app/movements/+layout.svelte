@@ -92,7 +92,6 @@
 								>
 									<span>
 										<strong>{movementLabel(movement, locale)}</strong>
-										<span class="muted block">{movement.name_en} · {movement.name_zh}</span>
 									</span>
 									<span class="muted">
 										{movement.active ? m.movement_active() : m.movement_inactive()}
@@ -105,8 +104,7 @@
 						<table>
 							<thead>
 								<tr>
-									<th>{m.movement_name_en()}</th>
-									<th>{m.movement_name_zh()}</th>
+									<th>{m.movement_name()}</th>
 									<th>{m.movement_pattern()}</th>
 									<th>{m.movement_load_type()}</th>
 									<th>{m.movement_equipment()}</th>
@@ -119,10 +117,9 @@
 									<tr class={{ selected: selectedId === movement.id }}>
 										<td>
 											<a href={resolve(localizeHref(`/app/movements/${movement.id}`) as Path)}>
-												{movement.name_en}
+												{movementLabel(movement, locale)}
 											</a>
 										</td>
-										<td>{movement.name_zh}</td>
 										<td>{patternLabel(movement.pattern)}</td>
 										<td>{movement.load_type}</td>
 										<td>{movement.equipment}</td>

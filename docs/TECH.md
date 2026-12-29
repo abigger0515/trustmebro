@@ -20,6 +20,8 @@ Phase 1 is coach-only and replaces the current Sheets workflow. Phase 2 adds all
 
 Every screen must work on a phone and on a desktop. Phone layouts keep large tap targets (at least 48px) and a single-column flow. Desktop layouts use the extra width: wider tables or lists with more columns, and list-plus-detail side by side where a record is selected. Do not stretch a phone layout across a wide window.
 
+Show one movement name for the current UI language. Traditional Chinese uses `name_zh` and falls back to `name_en` when the Chinese name is empty. English uses `name_en`. Do not show both names side by side. Search still matches English names, Chinese names, and aliases in either language.
+
 The initial scale is one coach and about 5–10 clients. Check current free-tier quotas before creating accounts. Supabase free projects can pause after inactivity and have limited backup options, so keep regular manual exports and re-evaluate the plan before charging coaches. Use separate development and production environments; keep real client data only in production.
 
 ## 2. Authentication and access control

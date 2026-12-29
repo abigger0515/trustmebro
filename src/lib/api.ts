@@ -3,7 +3,7 @@ import type { ClientRecord, CoachRecord } from './clients';
 import { isValidClientName, normalizeClientName } from './clients';
 import { isValidCurrency, normalizeCurrency } from './currency';
 import {
-	normalizeMovementId,
+	ensureMovementId,
 	validateDraft,
 	type MovementDraft,
 	type MovementRecord
@@ -105,11 +105,16 @@ function asMovement(row: MovementRecord): MovementRecord {
 }
 
 function fieldsFromDraft(draft: MovementDraft) {
-	if (validateDraft(draft).length > 0 || !draft.pattern || !draft.load_type) {
+	const movementId = ensureMovementId(draft.movement_id);
+	if (
+		validateDraft({ ...draft, movement_id: movementId }).length > 0 ||
+		!draft.pattern ||
+		!draft.load_type
+	) {
 		throw new Error('invalid_movement');
 	}
 	return {
-		movement_id: normalizeMovementId(draft.movement_id),
+		movement_id: movementId,
 		name_en: draft.name_en.trim(),
 		name_zh: draft.name_zh.trim(),
 		pattern: draft.pattern,

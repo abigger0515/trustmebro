@@ -3,7 +3,9 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { applyMovementImport, listMovements } from '#lib/api.js';
+	import { movementLabel } from '#lib/movements.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
 	import {
@@ -21,8 +23,6 @@
 
 	function errorLabel(code: ImportRowError): string {
 		switch (code) {
-			case 'missing_movement_id':
-				return m.import_error_missing_movement_id();
 			case 'invalid_movement_id':
 				return m.import_error_invalid_movement_id();
 			case 'missing_name_en':
@@ -181,8 +181,7 @@
 									<th>{m.import_line_short()}</th>
 									<th>{m.import_action()}</th>
 									<th>{m.movement_id()}</th>
-									<th>{m.movement_name_en()}</th>
-									<th>{m.movement_name_zh()}</th>
+									<th>{m.movement_name()}</th>
 									<th>{m.import_changes()}</th>
 								</tr>
 							</thead>
@@ -200,8 +199,13 @@
 														: m.import_action_invalid()}
 										</td>
 										<td>{row.draft?.movement_id ?? row.existing?.movement_id ?? '—'}</td>
-										<td>{row.draft?.name_en ?? '—'}</td>
-										<td>{row.draft?.name_zh ?? '—'}</td>
+										<td>
+											{row.draft
+												? movementLabel(row.draft, getLocale())
+												: row.existing
+													? movementLabel(row.existing, getLocale())
+													: '—'}
+										</td>
 										<td>
 											{#if row.action === 'invalid'}
 												{row.errors.map(errorLabel).join(' · ')}

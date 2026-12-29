@@ -185,7 +185,9 @@ SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
 - Default UI language is English, with a switch to Traditional Chinese.
 - The coach signs in with Google, or with the local stub during development.
 - After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, and set a default currency (initial default TWD).
-- Movement CSV import previews invalid rows and re-import changes before saving. Re-import matches on `movement_id` and does not create duplicates.
+- New movements get an automatic `movement_id`. The create form asks for a required English name and an optional Traditional Chinese name.
+- Lists, selectors, and detail views show one name for the current UI language: Traditional Chinese uses `name_zh` and falls back to `name_en` when the Chinese name is empty; English uses `name_en`. Search still matches English, Chinese, and aliases in either language.
+- Movement CSV import previews invalid rows and re-import changes before saving. Rows that include a `movement_id` keep it, so re-import matches on that id and does not create duplicates. Rows without a `movement_id` get a generated id.
 - Screens are responsive: phone layouts keep large tap targets; desktop layouts use wider tables and list-plus-detail panes.
 - Clients have no accounts in Phase 1. `clients.profile_id` stays nullable so Phase 2 can link an account later.
 - Row Level Security keeps each coach inside their own workspace. An authenticated user without a coach row cannot read coaching data.

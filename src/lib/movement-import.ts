@@ -1,6 +1,7 @@
 import { headerIndex, parseCsv } from './csv';
 import {
 	changedFields,
+	generateMovementId,
 	isValidMovementId,
 	isValidMovementName,
 	normalizeMovementId,
@@ -15,7 +16,6 @@ import {
 } from './movements';
 
 export type ImportRowError =
-	| 'missing_movement_id'
 	| 'invalid_movement_id'
 	| 'missing_name_en'
 	| 'invalid_name_en'
@@ -54,13 +54,13 @@ export type ImportPreview = {
 };
 
 const REQUIRED_HEADERS: { key: string; aliases: string[] }[] = [
-	{ key: 'movement_id', aliases: ['movement_id', 'id'] },
 	{ key: 'name_en', aliases: ['name_en', 'english', 'english_name'] },
 	{ key: 'pattern', aliases: ['pattern'] },
 	{ key: 'load_type', aliases: ['load_type', 'load'] }
 ];
 
 const OPTIONAL_HEADERS: { key: string; aliases: string[] }[] = [
+	{ key: 'movement_id', aliases: ['movement_id', 'id'] },
 	{ key: 'name_zh', aliases: ['name_zh', 'chinese', 'chinese_name', 'name_zh_tw'] },
 	{ key: 'equipment', aliases: ['equipment'] },
 	{ key: 'laterality', aliases: ['laterality'] },
@@ -142,8 +142,7 @@ export function previewMovementImport(csvText: string, existing: MovementRecord[
 		const activeRaw = cell(raw, indexes.active);
 		const notes = cell(raw, indexes.notes).trim();
 
-		if (!movementId) errors.push('missing_movement_id');
-		else if (!isValidMovementId(movementId)) errors.push('invalid_movement_id');
+		if (movementId && !isValidMovementId(movementId)) errors.push('invalid_movement_id');
 
 		if (!nameEn) errors.push('missing_name_en');
 		else if (!isValidMovementName(nameEn)) errors.push('invalid_name_en');
@@ -183,8 +182,11 @@ export function previewMovementImport(csvText: string, existing: MovementRecord[
 			return;
 		}
 
+		const assignedId = movementId || generateMovementId();
+		if (!movementId) seen.add(assignedId);
+
 		const draft: MovementDraft = {
-			movement_id: movementId,
+			movement_id: assignedId,
 			name_en: nameEn,
 			name_zh: nameZh,
 			pattern,
@@ -197,7 +199,7 @@ export function previewMovementImport(csvText: string, existing: MovementRecord[
 			notes
 		};
 
-		const current = existingByExternalId.get(movementId) ?? null;
+		const current = movementId ? (existingByExternalId.get(movementId) ?? null) : null;
 		if (!current) {
 			rows.push({ line, action: 'create', draft, existing: null, changes: [], errors: [] });
 			return;

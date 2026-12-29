@@ -1,5 +1,6 @@
 -- Phase 1 movement library. Each coach owns their own bilingual catalog.
--- movement_id is the stable external key from the Movements CSV, unique per coach.
+-- movement_id is the stable external key, unique per coach.
+-- CSV rows keep a provided movement_id; new records and CSV rows without one get a generated id.
 -- Deactivate with active = false; rows stay readable so later session records can resolve them.
 
 create table public.movements (
