@@ -240,6 +240,7 @@
 	"log_swap_help": "只改今天的紀錄，計劃維持不變。",
 	"log_swapped": "改做 {to}，原計劃是 {from}。",
 	"log_prefilled": "計劃",
+	"log_planned": "計劃 {value}",
 	"log_more": "RPE 與備註",
 	"log_rpe": "RPE",
 	"log_notes": "備註",

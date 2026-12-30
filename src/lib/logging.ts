@@ -155,6 +155,49 @@ export function plannedMovementId(
 	return effectiveMovementId(slot.movement_id, participantSlot?.movement_id ?? null);
 }
 
+export function participantsForSlot(
+	snapshot: SessionLogSnapshot,
+	slotId: string
+): SessionLogSnapshot['participants'] {
+	const assigned = new Set<string>();
+	for (const row of snapshot.participant_slots) {
+		if (row.slot_id === slotId) assigned.add(row.participant_id);
+	}
+	for (const row of snapshot.planned_sets) {
+		if (row.slot_id === slotId) assigned.add(row.participant_id);
+	}
+	if (assigned.size === 0) return snapshot.participants;
+	return snapshot.participants.filter((participant) => assigned.has(participant.id));
+}
+
+export function plannedSetFor(
+	snapshot: SessionLogSnapshot,
+	participantId: string,
+	slotId: string,
+	setNumber: number
+): PlannedSetRecord | undefined {
+	return snapshot.planned_sets.find(
+		(row) =>
+			row.participant_id === participantId && row.slot_id === slotId && row.set_number === setNumber
+	);
+}
+
+export function describePlannedSet(
+	planned: PlannedSetRecord | undefined,
+	loadType: LoadType
+): string {
+	if (!planned) return '';
+	const reps = formatOptionalNumber(planned.reps);
+	if (loadType === 'band') return `${planned.band_label ?? ''} × ${reps}`.trim();
+	if (loadType === 'time')
+		return `${formatOptionalNumber(planned.duration_seconds)} × ${reps}`.trim();
+	if (loadType === 'BW') {
+		const extra = planned.load_kg && planned.load_kg !== 0 ? `+${planned.load_kg}` : '';
+		return `BW${extra} × ${reps}`.trim();
+	}
+	return `${formatOptionalNumber(planned.load_kg)} × ${reps}`.trim();
+}
+
 export function actualMovementId(
 	slot: Pick<SessionSlotRecord, 'id' | 'movement_id'>,
 	participantId: string,
@@ -298,8 +341,8 @@ export function hydrateDrafts(state: {
 }): LocalSetDraft[] {
 	const byKey = new Map(state.existing.map((draft) => [draft.key, draft]));
 	const next: LocalSetDraft[] = [];
-	for (const participant of state.snapshot.participants) {
-		for (const slot of state.snapshot.slots) {
+	for (const slot of state.snapshot.slots) {
+		for (const participant of participantsForSlot(state.snapshot, slot.id)) {
 			const participantSlot = state.snapshot.participant_slots.find(
 				(row) => row.participant_id === participant.id && row.slot_id === slot.id
 			);

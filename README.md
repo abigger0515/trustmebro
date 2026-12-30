@@ -197,6 +197,7 @@ SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
 - New sessions default to 60 minutes and the slot order lower push, upper push, lower pull, upper pull or Power, then Core. Planned load and reps prefill from that client's latest logged result, or stay empty when there is no history.
 - A session starts as a Draft and autosaves while the coach edits it. Confirm session marks it Confirmed. Only confirmed sessions belong on that day's list for running and logging. A confirmed session can still be edited.
 - Logging stores actual sets separately from the plan. The coach can swap a movement or change load and reps during the session without editing the plan. A prefilled value is not a completed set until the coach taps Done.
+- Group logging is movement-centric: one slot shows every athlete on that slot as a row, with planned and actual sets and a Done button per set. The coach moves between slots. An athlete with no row on a slot is omitted.
 - Set logging saves to the device first, then syncs with an idempotency key. The screen shows saved locally, syncing, synced, or conflict. Conflicting edits keep both versions. Signing out warns about unsynced sets and clears cached coaching data for that account.
 - `created_by_kind` records whether the coach or an agent created the session. Agent-created sessions start as drafts.
 - Homework sessions are stored as homework so later Finish work can skip package consumption.

@@ -3,6 +3,7 @@ import {
 	confirmSet,
 	detectSetConflict,
 	hydrateDrafts,
+	participantsForSlot,
 	isolateCacheByUser,
 	prefillFromPlan,
 	queueHasUnsynced,
@@ -131,6 +132,15 @@ describe('set logging', () => {
 		expect(confirmSet(first as LocalSetDraft).completed).toBe(true);
 	});
 
+	it('omits an athlete who has no row on that slot', () => {
+		const plan = snapshot();
+		expect(participantsForSlot(plan, 'slot-1').map((participant) => participant.id)).toEqual([
+			'part-a'
+		]);
+		const drafts = hydrateDrafts({ snapshot: plan, existing: [], loggingSlots: [] });
+		expect(drafts.every((draft) => draft.participant_id === 'part-a')).toBe(true);
+	});
+
 	it('keeps planned and actual movements separate after a mid-session swap', () => {
 		const plan = snapshot();
 		const drafts = hydrateDrafts({ snapshot: plan, existing: [], loggingSlots: [] });
@@ -148,11 +158,7 @@ describe('set logging', () => {
 				.filter((draft) => draft.participant_id === 'part-a')
 				.every((draft) => draft.movement_id === 'move-squat')
 		).toBe(true);
-		expect(
-			swapped.drafts
-				.filter((draft) => draft.participant_id === 'part-b')
-				.every((draft) => draft.movement_id === 'move-squat')
-		).toBe(true);
+		expect(swapped.drafts.some((draft) => draft.participant_id === 'part-b')).toBe(false);
 	});
 
 	it('detects a same-set conflict and ignores edits to a different set', () => {

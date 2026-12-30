@@ -240,6 +240,7 @@
 	"log_swap_help": "Changes today’s log only. The plan stays the same.",
 	"log_swapped": "Using {to} instead of {from}.",
 	"log_prefilled": "Plan",
+	"log_planned": "Plan {value}",
 	"log_more": "RPE and notes",
 	"log_rpe": "RPE",
 	"log_notes": "Notes",

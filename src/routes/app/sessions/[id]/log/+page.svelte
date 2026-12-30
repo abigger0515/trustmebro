@@ -6,12 +6,13 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { loadSessionLogSnapshot, listMovements } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
-	import SetLogger from '#lib/components/SetLogger.svelte';
+	import SetLogger, { type AthleteLogRow } from '#lib/components/SetLogger.svelte';
 	import {
 		actualMovementId,
 		confirmSet,
 		editSet,
 		hydrateDrafts,
+		participantsForSlot,
 		plannedMovementId,
 		swapLoggingMovement,
 		type CachedMovement,
@@ -36,7 +37,6 @@
 
 	let sessionState = $state<LoggingSessionState | null>(null);
 	let movements = $state<MovementRecord[]>([]);
-	let activeParticipantId = $state('');
 	let activeSlotId = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -46,12 +46,28 @@
 	const syncStatus = $derived(
 		sessionState ? currentSyncStatus(sessionState, pendingCount) : 'local'
 	);
-	const participants = $derived(sessionState?.snapshot.participants ?? []);
 	const slots = $derived(sessionState?.snapshot.slots ?? []);
-	const activeParticipant = $derived(
-		participants.find((participant) => participant.id === activeParticipantId) ?? participants[0]
-	);
 	const activeSlot = $derived(slots.find((slot) => slot.id === activeSlotId) ?? slots[0]);
+	const slotAthletes = $derived.by((): AthleteLogRow[] => {
+		if (!sessionState || !activeSlot) return [];
+		const current = sessionState;
+		return participantsForSlot(current.snapshot, activeSlot.id).map((participant) => ({
+			participantId: participant.id,
+			athleteName: participant.display_name,
+			movement: movementById(
+				actualMovementId(
+					activeSlot,
+					participant.id,
+					participantSlot(participant.id, activeSlot.id),
+					current.logging_slots
+				)
+			),
+			plannedMovement: movementById(
+				plannedMovementId(activeSlot, participantSlot(participant.id, activeSlot.id))
+			),
+			drafts: draftsFor(participant.id, activeSlot.id)
+		}));
+	});
 
 	function movementById(id: string | null): CachedMovement | null {
 		if (!id || !sessionState) return null;
@@ -169,7 +185,6 @@
 			}
 			if (generation !== loadGeneration) return;
 			sessionState = next;
-			activeParticipantId = next.snapshot.participants[0]?.id ?? '';
 			activeSlotId = next.snapshot.slots[0]?.id ?? '';
 			pendingCount = (await pendingOperations(userId)).filter(
 				(item) => item.session_id === sessionId
@@ -222,7 +237,7 @@
 		await persistSessionState(authState.user.id, next);
 	}
 
-	async function swapMovement(movementId: string, participantId = activeParticipant?.id) {
+	async function swapMovement(participantId: string, movementId: string) {
 		if (!sessionState || !authState.user || !participantId || !activeSlot) return;
 		const movement = movementById(movementId);
 		if (!movement) return;
@@ -278,28 +293,14 @@
 		<p>{m.loading()}</p>
 	{:else if error}
 		<section class="card"><p class="error">{error}</p></section>
-	{:else if sessionState && activeParticipant && activeSlot}
-		<div class="spread page-head">
+	{:else if sessionState && activeSlot}
+		<div class="spread page-head log-head">
 			<div>
 				<h1>{m.log_session_title()}</h1>
 				<p class="muted">{sessionState.snapshot.session.performed_on}</p>
 			</div>
 			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
 		</div>
-
-		{#if participants.length > 1}
-			<div class="athlete-switch">
-				{#each participants as participant (participant.id)}
-					<button
-						type="button"
-						class={['chip', participant.id === activeParticipant.id ? 'selected' : '']}
-						onclick={() => (activeParticipantId = participant.id)}
-					>
-						{participant.display_name}
-					</button>
-				{/each}
-			</div>
-		{/if}
 
 		<div class="slot-switch">
 			{#each slots as slot (slot.id)}
@@ -348,58 +349,16 @@
 			</section>
 		{/if}
 
-		<div class="log-layout">
-			<div class="phone-athlete">
-				<SetLogger
-					athleteName={activeParticipant.display_name}
-					pattern={activeSlot.pattern}
-					movement={movementById(
-						actualMovementId(
-							activeSlot,
-							activeParticipant.id,
-							participantSlot(activeParticipant.id, activeSlot.id),
-							sessionState.logging_slots
-						)
-					)}
-					plannedMovement={movementById(
-						plannedMovementId(activeSlot, participantSlot(activeParticipant.id, activeSlot.id))
-					)}
-					drafts={draftsFor(activeParticipant.id, activeSlot.id)}
-					conflicts={sessionState.conflicts}
-					{movements}
-					onConfirm={confirmDraft}
-					onEdit={editDraft}
-					onSwap={swapMovement}
-				/>
-			</div>
-
-			<div class="desktop-athletes">
-				{#each participants as participant (participant.id)}
-					<SetLogger
-						athleteName={participant.display_name}
-						pattern={activeSlot.pattern}
-						movement={movementById(
-							actualMovementId(
-								activeSlot,
-								participant.id,
-								participantSlot(participant.id, activeSlot.id),
-								sessionState.logging_slots
-							)
-						)}
-						plannedMovement={movementById(
-							plannedMovementId(activeSlot, participantSlot(participant.id, activeSlot.id))
-						)}
-						drafts={draftsFor(participant.id, activeSlot.id)}
-						conflicts={sessionState.conflicts}
-						{movements}
-						onConfirm={confirmDraft}
-						onEdit={editDraft}
-						onSwap={(movementId: string) => {
-							void swapMovement(movementId, participant.id);
-						}}
-					/>
-				{/each}
-			</div>
-		</div>
+		<SetLogger
+			pattern={activeSlot.pattern}
+			slotMovement={movementById(activeSlot.movement_id)}
+			athletes={slotAthletes}
+			snapshot={sessionState.snapshot}
+			conflicts={sessionState.conflicts}
+			{movements}
+			onConfirm={confirmDraft}
+			onEdit={editDraft}
+			onSwap={swapMovement}
+		/>
 	{/if}
 </section>
