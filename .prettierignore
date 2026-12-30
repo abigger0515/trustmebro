@@ -9,3 +9,7 @@ bun.lockb
 /static/
 /docs/
 /supabase/functions/
+
+# Vendored agent skills
+/.agents/
+/.cursor/

@@ -33,10 +33,16 @@ exports/
 *.tsv
 *.xlsx
 !tests/fixtures/**/*.csv
+!.agents/skills/ui-ux-pro-max/**/*.csv
+!.cursor/skills/ui-ux-pro-max/**/*.csv
 
 # Paraglide generated output
 src/lib/paraglide/
 project.inlang/cache/
+
+# Python
+__pycache__/
+*.py[cod]
 
 # Editor and OS
 .DS_Store

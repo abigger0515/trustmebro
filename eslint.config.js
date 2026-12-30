@@ -11,7 +11,13 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	{
-		ignores: ['src/lib/paraglide/**', 'src/service-worker/**', 'supabase/functions/**']
+		ignores: [
+			'src/lib/paraglide/**',
+			'src/service-worker/**',
+			'supabase/functions/**',
+			'.agents/**',
+			'.cursor/**'
+		]
 	},
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
