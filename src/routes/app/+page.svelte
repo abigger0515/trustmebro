@@ -30,6 +30,12 @@
 			</a>
 		</section>
 		<section class="card stack">
+			<h2>{m.nav_sessions()}</h2>
+			<a class="button" href={resolve(localizeHref('/app/sessions') as Path)}>
+				{m.home_sessions_cta()}
+			</a>
+		</section>
+		<section class="card stack">
 			<h2>{m.nav_settings()}</h2>
 			<a class="button secondary" href={resolve(localizeHref('/app/settings') as Path)}>
 				{m.home_settings_cta()}

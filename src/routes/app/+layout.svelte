@@ -58,6 +58,12 @@
 					{m.nav_movements()}
 				</a>
 				<a
+					href={resolve(localizeHref('/app/sessions') as Path)}
+					aria-current={current('/app/sessions')}
+				>
+					{m.nav_sessions()}
+				</a>
+				<a
 					href={resolve(localizeHref('/app/settings') as Path)}
 					aria-current={current('/app/settings')}
 				>
@@ -95,6 +101,12 @@
 				aria-current={current('/app/movements')}
 			>
 				{m.nav_movements()}
+			</a>
+			<a
+				href={resolve(localizeHref('/app/sessions') as Path)}
+				aria-current={current('/app/sessions')}
+			>
+				{m.nav_sessions()}
 			</a>
 			<a
 				href={resolve(localizeHref('/app/settings') as Path)}

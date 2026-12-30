@@ -98,3 +98,44 @@ on conflict (id) do nothing;
 insert into public.coaches (profile_id, display_name, default_currency)
 values ('11111111-1111-1111-1111-111111111111', 'Local Coach', 'TWD')
 on conflict (profile_id) do nothing;
+
+-- Synthetic Phase 1 planning data for local development. Never use real client data.
+do $$
+declare
+  coach uuid;
+begin
+  select id into coach from public.coaches where profile_id = '11111111-1111-1111-1111-111111111111';
+  if coach is null then
+    return;
+  end if;
+
+  insert into public.clients (id, coach_id, display_name, status) values
+    ('11111111-aaaa-0000-0000-000000000001', coach, 'Athlete One', 'active'),
+    ('11111111-aaaa-0000-0000-000000000002', coach, 'Athlete Two', 'active')
+  on conflict (id) do nothing;
+
+  insert into public.movements (
+    id, coach_id, movement_id, name_en, name_zh, pattern, equipment, laterality, load_type, aliases, tags, active, notes
+  ) values
+    ('11111111-bbbb-0000-0000-000000000001', coach, 'SYN-SQ', 'Back squat', '背蹲', 'lower_push', 'barbell', 'bilateral', 'kg', array['squat'], array['loaded hip hinge'], true, ''),
+    ('11111111-bbbb-0000-0000-000000000002', coach, 'SYN-BP', 'Bench press', '臥推', 'upper_push', 'barbell', 'bilateral', 'kg', array['bench'], '{}', true, ''),
+    ('11111111-bbbb-0000-0000-000000000003', coach, 'SYN-DL', 'Conventional deadlift', '硬舉', 'lower_pull', 'barbell', 'bilateral', 'kg', array['deadlift'], '{}', true, ''),
+    ('11111111-bbbb-0000-0000-000000000004', coach, 'SYN-RW', 'Barbell row', '槓鈴划船', 'upper_pull', 'barbell', 'bilateral', 'kg', array['row'], '{}', true, ''),
+    ('11111111-bbbb-0000-0000-000000000005', coach, 'SYN-PL', 'Plank', '棒式', 'core', '', 'bilateral', 'time', array['plank'], '{}', true, ''),
+    ('11111111-bbbb-0000-0000-000000000006', coach, 'SYN-GB', 'Goblet squat', '高腳杯蹲', 'lower_push', 'kettlebell', 'bilateral', 'kg', array['goblet'], '{}', true, ''),
+    ('11111111-bbbb-0000-0000-000000000007', coach, 'SYN-PU', 'Push press', '借力推', 'power', 'barbell', 'bilateral', 'kg', array['push press'], '{}', true, '')
+  on conflict (id) do nothing;
+
+  insert into public.set_logs (
+    coach_id, client_id, movement_id, performed_on, set_number, load_type, load_kg, reps, notes
+  ) values
+    (coach, '11111111-aaaa-0000-0000-000000000001', '11111111-bbbb-0000-0000-000000000002', '2026-12-20', 3, 'kg', 40, 8, ''),
+    (coach, '11111111-aaaa-0000-0000-000000000002', '11111111-bbbb-0000-0000-000000000002', '2026-12-21', 3, 'kg', 70, 5, ''),
+    (coach, '11111111-aaaa-0000-0000-000000000001', '11111111-bbbb-0000-0000-000000000006', '2026-12-18', 3, 'kg', 24, 8, '');
+
+  insert into public.client_contraindications (
+    coach_id, client_id, movement_id, tag, description, substitute_movement_id
+  ) values
+    (coach, '11111111-aaaa-0000-0000-000000000001', null, 'loaded hip hinge', 'No loaded hip hinges', '11111111-bbbb-0000-0000-000000000006'),
+    (coach, '11111111-aaaa-0000-0000-000000000001', '11111111-bbbb-0000-0000-000000000003', null, 'No deadlifts', null);
+end $$;

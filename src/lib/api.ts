@@ -8,6 +8,27 @@ import {
 	type MovementDraft,
 	type MovementRecord
 } from './movements';
+import {
+	isValidContraindicationDraft,
+	normalizeTag,
+	type ContraindicationDraft,
+	type ContraindicationRecord
+} from './contraindications';
+import type { SetLogRecord } from './set-logs';
+import {
+	DEFAULT_SESSION_MINUTES,
+	defaultSlots,
+	formatOptionalNumber,
+	isSessionType,
+	parseOptionalNumber,
+	type ParticipantSlotRecord,
+	type PlannedSetRecord,
+	type SessionDraft,
+	type SessionParticipantRecord,
+	type SessionRecord,
+	type SessionSlotRecord,
+	type SlotDraft
+} from './sessions';
 
 function requireClient() {
 	const supabase = getSupabase();
@@ -206,4 +227,407 @@ export async function applyMovementImport(
 		.select('*');
 	if (error) throw error;
 	return (data ?? []).map(asMovement);
+}
+
+function asNumber(value: number | string | null): number | null {
+	if (value === null || value === undefined || value === '') return null;
+	const parsed = typeof value === 'number' ? value : Number(value);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
+function asSetLog(row: SetLogRecord): SetLogRecord {
+	return {
+		...row,
+		load_kg: asNumber(row.load_kg),
+		duration_seconds: asNumber(row.duration_seconds),
+		reps: asNumber(row.reps),
+		rpe: asNumber(row.rpe)
+	};
+}
+
+function asPlannedSet(row: PlannedSetRecord): PlannedSetRecord {
+	return {
+		...row,
+		load_kg: asNumber(row.load_kg),
+		duration_seconds: asNumber(row.duration_seconds),
+		reps: asNumber(row.reps)
+	};
+}
+
+export async function listConfirmedSessionsForDay(performedOn: string): Promise<SessionRecord[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('sessions')
+		.select('*')
+		.eq('performed_on', performedOn)
+		.eq('plan_state', 'confirmed')
+		.order('created_at');
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function confirmSession(sessionId: string): Promise<SessionRecord> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('sessions')
+		.update({ plan_state: 'confirmed' })
+		.eq('id', sessionId)
+		.select('*')
+		.single();
+	if (error) throw error;
+	return data;
+}
+
+export async function listSessions(): Promise<SessionRecord[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('sessions')
+		.select('*')
+		.order('performed_on', { ascending: false })
+		.order('created_at', { ascending: false });
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function getSession(id: string): Promise<SessionRecord | null> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.from('sessions').select('*').eq('id', id).maybeSingle();
+	if (error) throw error;
+	return data;
+}
+
+export async function listSessionParticipants(
+	sessionId: string
+): Promise<SessionParticipantRecord[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('session_participants')
+		.select('*')
+		.eq('session_id', sessionId)
+		.order('created_at');
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function previousFourthSlotPattern(excludeSessionId?: string): Promise<string | null> {
+	const supabase = requireClient();
+	let query = supabase
+		.from('sessions')
+		.select('id')
+		.order('performed_on', { ascending: false })
+		.order('created_at', { ascending: false })
+		.limit(8);
+	if (excludeSessionId) {
+		query = query.neq('id', excludeSessionId);
+	}
+	const { data: sessions, error } = await query;
+	if (error) throw error;
+	for (const session of sessions ?? []) {
+		const { data: slots, error: slotError } = await supabase
+			.from('session_slots')
+			.select('pattern, position')
+			.eq('session_id', session.id)
+			.order('position');
+		if (slotError) throw slotError;
+		const fourth = (slots ?? []).find((slot) => slot.position === 4);
+		if (fourth) return fourth.pattern;
+	}
+	return null;
+}
+
+export async function createPlannedSession(
+	coachId: string,
+	input: {
+		performed_on: string;
+		session_type: SessionDraft['session_type'];
+		duration_minutes?: number;
+		participant_ids: string[];
+	}
+): Promise<SessionRecord> {
+	if (!isSessionType(input.session_type) || input.participant_ids.length === 0) {
+		throw new Error('invalid_session');
+	}
+	const supabase = requireClient();
+	const previousFourth = await previousFourthSlotPattern();
+	const { data: session, error } = await supabase
+		.from('sessions')
+		.insert({
+			coach_id: coachId,
+			performed_on: input.performed_on,
+			session_type: input.session_type,
+			status: 'planned',
+			plan_state: 'draft',
+			created_by_kind: 'coach',
+			duration_minutes: input.duration_minutes ?? DEFAULT_SESSION_MINUTES,
+			notes: ''
+		})
+		.select('*')
+		.single();
+	if (error) throw error;
+
+	const { data: participants, error: participantError } = await supabase
+		.from('session_participants')
+		.insert(
+			input.participant_ids.map((client_id) => ({
+				coach_id: coachId,
+				session_id: session.id,
+				client_id
+			}))
+		)
+		.select('*');
+	if (participantError) throw participantError;
+
+	const slots = defaultSlots(previousFourth, input.participant_ids);
+	await writeSessionSlots(coachId, session.id, participants ?? [], slots);
+	return session;
+}
+
+export async function loadSessionDraft(sessionId: string): Promise<SessionDraft | null> {
+	const session = await getSession(sessionId);
+	if (!session) return null;
+	const supabase = requireClient();
+	const [{ data: participants, error: participantError }, { data: slots, error: slotError }] =
+		await Promise.all([
+			supabase.from('session_participants').select('*').eq('session_id', sessionId),
+			supabase.from('session_slots').select('*').eq('session_id', sessionId).order('position')
+		]);
+	if (participantError) throw participantError;
+	if (slotError) throw slotError;
+
+	const [{ data: participantSlots, error: overrideError }, { data: plannedSets, error: setError }] =
+		await Promise.all([
+			supabase.from('participant_slots').select('*').eq('session_id', sessionId),
+			supabase.from('planned_sets').select('*').eq('session_id', sessionId).order('set_number')
+		]);
+	if (overrideError) throw overrideError;
+	if (setError) throw setError;
+
+	const participantRows = participants ?? [];
+	const slotRows = (slots ?? []) as SessionSlotRecord[];
+	const overrideRows = (participantSlots ?? []) as ParticipantSlotRecord[];
+	const setRows = ((plannedSets ?? []) as PlannedSetRecord[]).map(asPlannedSet);
+
+	return {
+		performed_on: session.performed_on,
+		session_type: session.session_type,
+		plan_state: session.plan_state,
+		created_by_kind: session.created_by_kind,
+		duration_minutes: session.duration_minutes,
+		notes: session.notes,
+		participant_ids: participantRows.map((row) => row.client_id),
+		slots: slotRows.map((slot) => ({
+			id: slot.id,
+			position: slot.position,
+			pattern: slot.pattern,
+			movement_id: slot.movement_id,
+			set_count: slot.set_count,
+			participants: participantRows.map((participant) => {
+				const override = overrideRows.find(
+					(row) => row.participant_id === participant.id && row.slot_id === slot.id
+				);
+				const sets = setRows
+					.filter((row) => row.participant_id === participant.id && row.slot_id === slot.id)
+					.sort((a, b) => a.set_number - b.set_number)
+					.map((row) => ({
+						set_number: row.set_number,
+						load_kg: formatOptionalNumber(row.load_kg),
+						band_label: row.band_label ?? '',
+						duration_seconds: formatOptionalNumber(row.duration_seconds),
+						reps: formatOptionalNumber(row.reps)
+					}));
+				return {
+					client_id: participant.client_id,
+					movement_id: override?.movement_id ?? null,
+					contraindication_decision: override?.contraindication_decision ?? 'none',
+					sets:
+						sets.length > 0
+							? sets
+							: Array.from({ length: slot.set_count }, (_, index) => ({
+									set_number: index + 1,
+									load_kg: '',
+									band_label: '',
+									duration_seconds: '',
+									reps: ''
+								}))
+				};
+			})
+		}))
+	};
+}
+
+async function writeSessionSlots(
+	coachId: string,
+	sessionId: string,
+	participants: SessionParticipantRecord[],
+	slots: SlotDraft[]
+): Promise<void> {
+	const supabase = requireClient();
+	const { error: slotError } = await supabase.from('session_slots').insert(
+		slots.map((slot, index) => ({
+			id: slot.id,
+			coach_id: coachId,
+			session_id: sessionId,
+			position: index + 1,
+			pattern: slot.pattern,
+			movement_id: slot.movement_id,
+			set_count: slot.set_count
+		}))
+	);
+	if (slotError) throw slotError;
+
+	const participantByClient = new Map(participants.map((row) => [row.client_id, row]));
+	const overrideRows = [];
+	const plannedRows = [];
+	for (const slot of slots) {
+		for (const participant of slot.participants) {
+			const participantRow = participantByClient.get(participant.client_id);
+			if (!participantRow) continue;
+			overrideRows.push({
+				coach_id: coachId,
+				session_id: sessionId,
+				participant_id: participantRow.id,
+				slot_id: slot.id,
+				movement_id: participant.movement_id,
+				contraindication_decision: participant.contraindication_decision
+			});
+			for (const set of participant.sets) {
+				plannedRows.push({
+					coach_id: coachId,
+					session_id: sessionId,
+					participant_id: participantRow.id,
+					slot_id: slot.id,
+					set_number: set.set_number,
+					load_kg: parseOptionalNumber(set.load_kg),
+					band_label: set.band_label.trim() || null,
+					duration_seconds: parseOptionalNumber(set.duration_seconds),
+					reps: parseOptionalNumber(set.reps)
+				});
+			}
+		}
+	}
+
+	if (overrideRows.length > 0) {
+		const { error } = await supabase.from('participant_slots').insert(overrideRows);
+		if (error) throw error;
+	}
+	if (plannedRows.length > 0) {
+		const { error } = await supabase.from('planned_sets').insert(plannedRows);
+		if (error) throw error;
+	}
+}
+
+export async function savePlannedSession(
+	coachId: string,
+	sessionId: string,
+	draft: SessionDraft
+): Promise<void> {
+	if (!isSessionType(draft.session_type) || draft.participant_ids.length === 0) {
+		throw new Error('invalid_session');
+	}
+	const supabase = requireClient();
+	const { error: sessionError } = await supabase
+		.from('sessions')
+		.update({
+			performed_on: draft.performed_on,
+			session_type: draft.session_type,
+			plan_state: draft.plan_state,
+			duration_minutes: draft.duration_minutes,
+			notes: draft.notes.trim()
+		})
+		.eq('id', sessionId);
+	if (sessionError) throw sessionError;
+
+	const { error: deleteSetsError } = await supabase
+		.from('planned_sets')
+		.delete()
+		.eq('session_id', sessionId);
+	if (deleteSetsError) throw deleteSetsError;
+	const { error: deleteOverridesError } = await supabase
+		.from('participant_slots')
+		.delete()
+		.eq('session_id', sessionId);
+	if (deleteOverridesError) throw deleteOverridesError;
+	const { error: deleteSlotsError } = await supabase
+		.from('session_slots')
+		.delete()
+		.eq('session_id', sessionId);
+	if (deleteSlotsError) throw deleteSlotsError;
+	const { error: deleteParticipantsError } = await supabase
+		.from('session_participants')
+		.delete()
+		.eq('session_id', sessionId);
+	if (deleteParticipantsError) throw deleteParticipantsError;
+
+	const { data: participants, error: participantError } = await supabase
+		.from('session_participants')
+		.insert(
+			draft.participant_ids.map((client_id) => ({
+				coach_id: coachId,
+				session_id: sessionId,
+				client_id
+			}))
+		)
+		.select('*');
+	if (participantError) throw participantError;
+
+	await writeSessionSlots(
+		coachId,
+		sessionId,
+		participants ?? [],
+		draft.slots.map((slot, index) => ({ ...slot, position: index + 1 }))
+	);
+}
+
+export async function listContraindications(clientId?: string): Promise<ContraindicationRecord[]> {
+	const supabase = requireClient();
+	let query = supabase.from('client_contraindications').select('*').order('created_at');
+	if (clientId) query = query.eq('client_id', clientId);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data ?? [];
+}
+
+function contraindicationFields(draft: ContraindicationDraft) {
+	if (!isValidContraindicationDraft(draft)) {
+		throw new Error('invalid_contraindication');
+	}
+	return {
+		movement_id: draft.target === 'movement' ? draft.movement_id : null,
+		tag: draft.target === 'tag' ? normalizeTag(draft.tag) : null,
+		description: draft.description.trim(),
+		substitute_movement_id: draft.substitute_movement_id || null
+	};
+}
+
+export async function createContraindication(
+	coachId: string,
+	clientId: string,
+	draft: ContraindicationDraft
+): Promise<ContraindicationRecord> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('client_contraindications')
+		.insert({
+			coach_id: coachId,
+			client_id: clientId,
+			...contraindicationFields(draft)
+		})
+		.select('*')
+		.single();
+	if (error) throw error;
+	return data;
+}
+
+export async function deleteContraindication(id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase.from('client_contraindications').delete().eq('id', id);
+	if (error) throw error;
+}
+
+export async function listSetLogsForClients(clientIds: string[]): Promise<SetLogRecord[]> {
+	if (clientIds.length === 0) return [];
+	const supabase = requireClient();
+	const { data, error } = await supabase.from('set_logs').select('*').in('client_id', clientIds);
+	if (error) throw error;
+	return ((data ?? []) as SetLogRecord[]).map(asSetLog);
 }
