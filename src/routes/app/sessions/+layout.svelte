@@ -88,7 +88,7 @@
 				<ul class="list">
 					{#each todayConfirmed as session (session.id)}
 						<li>
-							<a href={resolve(localizeHref(`/app/sessions/${session.id}`) as Path)}>
+							<a href={resolve(localizeHref(`/app/sessions/${session.id}/log`) as Path)}>
 								<span>{namesBySession[session.id] || m.session_no_clients()}</span>
 								<span class="muted">{typeLabel(session.session_type)}</span>
 							</a>

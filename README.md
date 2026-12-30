@@ -10,7 +10,7 @@ Clients often need to trust their coach more than they need a detailed explanati
 
 ## Status
 
-**Phase 1 in progress.** Issue #1 added the SvelteKit PWA scaffold, CI, local Supabase, coach Google sign-in, and client records. Issue #2 adds the bilingual movement library, CSV import, and coach-only RLS for movements. Issue #3 adds the slot-based session builder, last-result defaults, and coach-only contraindications.
+**Phase 1 in progress.** Issue #1 added the SvelteKit PWA scaffold, CI, local Supabase, coach Google sign-in, and client records. Issue #2 adds the bilingual movement library, CSV import, and coach-only RLS for movements. Issue #3 adds the slot-based session builder. Issue #5 adds coach set logging with offline sync. Issue #3 adds the slot-based session builder, last-result defaults, and coach-only contraindications.
 
 ## Docs
 
@@ -184,9 +184,11 @@ SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
 
 - Default UI language is English, with a switch to Traditional Chinese.
 - The coach signs in with Google, or with the local stub during development.
-- After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, plan sessions from pattern slots, record client contraindications, and set a default currency (initial default TWD).
+- After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, plan sessions from pattern slots, record client contraindications, log sets for confirmed sessions, and set a default currency (initial default TWD).
 - New sessions default to 60 minutes and the slot order lower push, upper push, lower pull, upper pull or Power, then Core. Planned load and reps prefill from that client's latest logged result, or stay empty when there is no history.
 - A session starts as a Draft and autosaves while the coach edits it. Confirm session marks it Confirmed. Only confirmed sessions belong on that day's list for running and logging. A confirmed session can still be edited.
+- Logging stores actual sets separately from the plan. The coach can swap a movement or change load and reps during the session without editing the plan. A prefilled value is not a completed set until the coach taps Done.
+- Set logging saves to the device first, then syncs with an idempotency key. The screen shows saved locally, syncing, synced, or conflict. Conflicting edits keep both versions. Signing out warns about unsynced sets and clears cached coaching data for that account.
 - `created_by_kind` records whether the coach or an agent created the session. Agent-created sessions start as drafts.
 - Homework sessions are stored as homework so later Finish work can skip package consumption.
 - New movements get an automatic `movement_id`. The create form asks for a required English name and an optional Traditional Chinese name.

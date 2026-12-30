@@ -59,7 +59,12 @@ select is_empty(
         'session_slots',
         'participant_slots',
         'planned_sets',
-        'set_logs'
+        'set_logs',
+        'logging_slots',
+        'set_drafts',
+        'set_draft_revisions',
+        'set_draft_conflicts',
+        'sync_operations'
       )
   $$,
   'anon has no grants on coaching tables'

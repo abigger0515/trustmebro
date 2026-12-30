@@ -441,6 +441,225 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			logging_slots: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					movement_id: string | null;
+					version: number;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					slot_id: string;
+					movement_id?: string | null;
+					version?: number;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					participant_id?: string;
+					slot_id?: string;
+					movement_id?: string | null;
+					version?: number;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			set_drafts: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					client_id: string;
+					slot_id: string;
+					set_number: number;
+					movement_id: string;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					load_kg: number | null;
+					band_label: string | null;
+					duration_seconds: number | null;
+					reps: number | null;
+					rpe: number | null;
+					notes: string;
+					completed: boolean;
+					version: number;
+					author_profile_id: string | null;
+					author_kind: 'coach' | 'client';
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					participant_id: string;
+					client_id: string;
+					slot_id: string;
+					set_number: number;
+					movement_id: string;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					rpe?: number | null;
+					notes?: string;
+					completed?: boolean;
+					version?: number;
+					author_profile_id?: string | null;
+					author_kind?: 'coach' | 'client';
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					participant_id?: string;
+					client_id?: string;
+					slot_id?: string;
+					set_number?: number;
+					movement_id?: string;
+					load_type?: 'kg' | 'BW' | 'band' | 'time';
+					load_kg?: number | null;
+					band_label?: string | null;
+					duration_seconds?: number | null;
+					reps?: number | null;
+					rpe?: number | null;
+					notes?: string;
+					completed?: boolean;
+					version?: number;
+					author_profile_id?: string | null;
+					author_kind?: 'coach' | 'client';
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			set_draft_revisions: {
+				Row: {
+					id: string;
+					coach_id: string;
+					set_draft_id: string;
+					version: number;
+					kind: 'applied' | 'conflict';
+					payload: Json;
+					author_profile_id: string | null;
+					author_kind: 'coach' | 'client';
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					set_draft_id: string;
+					version: number;
+					kind?: 'applied' | 'conflict';
+					payload: Json;
+					author_profile_id?: string | null;
+					author_kind?: 'coach' | 'client';
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					set_draft_id?: string;
+					version?: number;
+					kind?: 'applied' | 'conflict';
+					payload?: Json;
+					author_profile_id?: string | null;
+					author_kind?: 'coach' | 'client';
+					created_at?: string;
+				};
+				Relationships: [];
+			};
+			set_draft_conflicts: {
+				Row: {
+					id: string;
+					coach_id: string;
+					set_draft_id: string;
+					current_revision_id: string;
+					incoming_revision_id: string;
+					current_payload: Json;
+					incoming_payload: Json;
+					status: 'open' | 'resolved';
+					resolved_revision_id: string | null;
+					created_at: string;
+					resolved_at: string | null;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					set_draft_id: string;
+					current_revision_id: string;
+					incoming_revision_id: string;
+					current_payload: Json;
+					incoming_payload: Json;
+					status?: 'open' | 'resolved';
+					resolved_revision_id?: string | null;
+					created_at?: string;
+					resolved_at?: string | null;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					set_draft_id?: string;
+					current_revision_id?: string;
+					incoming_revision_id?: string;
+					current_payload?: Json;
+					incoming_payload?: Json;
+					status?: 'open' | 'resolved';
+					resolved_revision_id?: string | null;
+					created_at?: string;
+					resolved_at?: string | null;
+				};
+				Relationships: [];
+			};
+			sync_operations: {
+				Row: {
+					coach_id: string;
+					idempotency_key: string;
+					author_profile_id: string | null;
+					session_id: string | null;
+					operation_kind: string;
+					payload: Json;
+					result: Json;
+					created_at: string;
+				};
+				Insert: {
+					coach_id: string;
+					idempotency_key: string;
+					author_profile_id?: string | null;
+					session_id?: string | null;
+					operation_kind: string;
+					payload?: Json;
+					result: Json;
+					created_at?: string;
+				};
+				Update: {
+					coach_id?: string;
+					idempotency_key?: string;
+					author_profile_id?: string | null;
+					session_id?: string | null;
+					operation_kind?: string;
+					payload?: Json;
+					result?: Json;
+					created_at?: string;
+				};
+				Relationships: [];
+			};
 			set_logs: {
 				Row: {
 					id: string;
@@ -514,6 +733,16 @@ export type Database = {
 			ensure_coach_workspace: {
 				Args: { p_display_name?: string | null };
 				Returns: Database['public']['Tables']['coaches']['Row'];
+			};
+			apply_logging_operation: {
+				Args: {
+					p_idempotency_key: string;
+					p_session_id: string;
+					p_operation_kind: string;
+					p_payload?: Json;
+					p_base_version?: number;
+				};
+				Returns: Json;
 			};
 		};
 		Enums: Record<string, never>;
