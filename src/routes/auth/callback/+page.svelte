@@ -38,15 +38,15 @@
 </script>
 
 <svelte:head>
-	<title>{m.auth_callback()} · {m.app_name()}</title>
+	<title>{error ? m.auth_failed_title() : m.auth_callback()} · {m.app_name()}</title>
 </svelte:head>
 
 <main class="page">
 	<section class="card stack">
-		<h1>{m.auth_callback()}</h1>
+		<h1>{error ? m.auth_failed_title() : m.auth_callback()}</h1>
 		{#if error}
 			<p class="error">{error}</p>
-			<a href={resolve(localizeHref('/') as Path)}>{m.sign_in_title()}</a>
+			<a class="back-link" href={resolve(localizeHref('/') as Path)}>{m.sign_in_title()}</a>
 		{/if}
 	</section>
 </main>

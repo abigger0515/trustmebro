@@ -37,7 +37,7 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="phone-only muted" href={resolve(localizeHref('/app/clients') as Path)}>
+	<a class="back-link" href={resolve(localizeHref('/app/clients') as Path)}>
 		{m.clients_back()}
 	</a>
 	<h2>{m.client_new_title()}</h2>

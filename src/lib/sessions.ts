@@ -266,6 +266,30 @@ export function reorderSlots(slots: SlotDraft[], from: number, to: number): Slot
 	return next.map((slot, index) => ({ ...slot, position: index + 1 }));
 }
 
+export function cloneSlotsForCopy(
+	source: SlotDraft[],
+	participantIds: string[],
+	loadsFor: (clientId: string, movementId: string | null, setCount: number) => PlannedSetDraft[]
+): SlotDraft[] {
+	return source.map((slot, index) => ({
+		id: newSlotId(),
+		position: index + 1,
+		pattern: slot.pattern,
+		movement_id: slot.movement_id,
+		set_count: slot.set_count,
+		participants: participantIds.map((client_id) => {
+			const previous = slot.participants.find((participant) => participant.client_id === client_id);
+			const movementId = previous?.movement_id ?? slot.movement_id;
+			return {
+				client_id,
+				movement_id: previous?.movement_id ?? null,
+				contraindication_decision: previous?.contraindication_decision ?? 'none',
+				sets: loadsFor(client_id, movementId, slot.set_count)
+			};
+		})
+	}));
+}
+
 export function todayIsoDate(now = new Date()): string {
 	const year = now.getFullYear();
 	const month = String(now.getMonth() + 1).padStart(2, '0');

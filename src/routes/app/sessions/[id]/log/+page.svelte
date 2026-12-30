@@ -4,7 +4,7 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { loadSessionLogSnapshot, listMovements } from '#lib/api.js';
+	import { loadSessionLogSnapshot, listMovements, listSetLogsForClients } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import SetLogger, { type AthleteLogRow } from '#lib/components/SetLogger.svelte';
 	import {
@@ -12,13 +12,17 @@
 		confirmSet,
 		editSet,
 		hydrateDrafts,
+		nextGroupFocus,
 		participantsForSlot,
 		plannedMovementId,
+		prefillFollowingSets,
 		swapLoggingMovement,
 		type CachedMovement,
 		type LocalSetDraft,
 		type LoggingSessionState
 	} from '#lib/logging.js';
+	import { readLoadStep, readLogView, writeLogView, type LogView } from '#lib/prefs.js';
+	import type { SetLogRecord } from '#lib/set-logs.js';
 	import {
 		currentSyncStatus,
 		flushLoggingQueue,
@@ -37,22 +41,40 @@
 
 	let sessionState = $state<LoggingSessionState | null>(null);
 	let movements = $state<MovementRecord[]>([]);
+	let logs = $state<SetLogRecord[]>([]);
 	let activeSlotId = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let pendingCount = $state(0);
 	let loadGeneration = 0;
+	let view = $state<LogView>(readLogView());
+	let loadStep = $state(readLoadStep());
+	let focusParticipantId = $state('');
 	const sessionId = $derived(page.params.id ?? '');
 	const syncStatus = $derived(
 		sessionState ? currentSyncStatus(sessionState, pendingCount) : 'local'
 	);
 	const slots = $derived(sessionState?.snapshot.slots ?? []);
 	const activeSlot = $derived(slots.find((slot) => slot.id === activeSlotId) ?? slots[0]);
+	const historyLines = $derived.by(() => {
+		if (!sessionState || !activeSlot) return [];
+		const movementId = activeSlot.movement_id;
+		if (!movementId) return [];
+		return logs
+			.filter((log) => log.movement_id === movementId)
+			.sort((a, b) => (a.performed_on < b.performed_on ? 1 : -1))
+			.slice(0, 8)
+			.map(
+				(log) =>
+					`${log.performed_on} · ${log.load_kg ?? log.band_label ?? '—'} × ${log.reps ?? '—'}`
+			);
+	});
 	const slotAthletes = $derived.by((): AthleteLogRow[] => {
 		if (!sessionState || !activeSlot) return [];
 		const current = sessionState;
 		return participantsForSlot(current.snapshot, activeSlot.id).map((participant) => ({
 			participantId: participant.id,
+			clientId: participant.client_id,
 			athleteName: participant.display_name,
 			movement: movementById(
 				actualMovementId(
@@ -134,6 +156,7 @@
 					return;
 				}
 				movements = await listMovements();
+				logs = await listSetLogsForClients(snapshot.participants.map((row) => row.client_id));
 				const cached = next;
 				next = {
 					snapshot: {
@@ -186,6 +209,9 @@
 			if (generation !== loadGeneration) return;
 			sessionState = next;
 			activeSlotId = next.snapshot.slots[0]?.id ?? '';
+			focusParticipantId = next.snapshot.participants[0]?.id ?? '';
+			view = readLogView();
+			loadStep = readLoadStep();
 			pendingCount = (await pendingOperations(userId)).filter(
 				(item) => item.session_id === sessionId
 			).length;
@@ -218,12 +244,29 @@
 	async function confirmDraft(draft: LocalSetDraft) {
 		if (!sessionState || !authState.user) return;
 		const nextDraft = confirmSet(draft);
+		const drafts = prefillFollowingSets(
+			sessionState.drafts.map((row) => (row.key === draft.key ? nextDraft : row)),
+			nextDraft
+		);
 		const next = {
 			...sessionState,
-			drafts: sessionState.drafts.map((row) => (row.key === draft.key ? nextDraft : row))
+			drafts
 		};
+		const rotation = participantsForSlot(sessionState.snapshot, draft.slot_id).map((row) => row.id);
+		const focus = nextGroupFocus({
+			participantIds: rotation,
+			drafts,
+			slotId: draft.slot_id,
+			currentParticipantId: draft.participant_id
+		});
+		if (focus) focusParticipantId = focus.participantId;
 		await queueOperation(authState.user.id, upsertSetOperation(nextDraft));
 		await persistAndSync(next);
+	}
+
+	function chooseView(next: LogView) {
+		view = next;
+		writeLogView(next);
 	}
 
 	async function editDraft(draft: LocalSetDraft, patch: Partial<LocalSetDraft>) {
@@ -287,12 +330,19 @@
 </svelte:head>
 
 <section class="stack log-page">
-	<a class="muted" href={resolve(localizeHref('/app/log') as Path)}>{m.log_back_today()}</a>
+	<a class="back-link" href={resolve(localizeHref('/app') as Path)}>{m.log_back_today()}</a>
 
 	{#if loading}
 		<p>{m.loading()}</p>
 	{:else if error}
-		<section class="card"><p class="error">{error}</p></section>
+		<section class="card stack">
+			<p class="error">{error}</p>
+			{#if error === m.log_not_confirmed()}
+				<a class="button" href={resolve(localizeHref(`/app/sessions/${sessionId}`) as Path)}>
+					{m.log_open_session()}
+				</a>
+			{/if}
+		</section>
 	{:else if sessionState && activeSlot}
 		<div class="spread page-head log-head">
 			<div>
@@ -300,6 +350,19 @@
 				<p class="muted">{sessionState.snapshot.session.performed_on}</p>
 			</div>
 			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
+		</div>
+
+		<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
+			<button
+				type="button"
+				class={{ selected: view === 'focus' }}
+				onclick={() => chooseView('focus')}
+			>
+				{m.log_view_focus()}
+			</button>
+			<button type="button" class={{ selected: view === 'all' }} onclick={() => chooseView('all')}>
+				{m.log_view_all()}
+			</button>
 		</div>
 
 		<div class="slot-switch">
@@ -356,6 +419,11 @@
 			snapshot={sessionState.snapshot}
 			conflicts={sessionState.conflicts}
 			{movements}
+			{logs}
+			{view}
+			{loadStep}
+			{focusParticipantId}
+			history={historyLines}
 			onConfirm={confirmDraft}
 			onEdit={editDraft}
 			onSwap={swapMovement}

@@ -11,9 +11,11 @@
 		getClient,
 		listContraindications,
 		listMovements,
+		listSetLogsForClients,
 		updateClient
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { isValidClientName, type ClientRecord } from '#lib/clients.js';
 	import {
 		emptyContraindicationDraft,
@@ -22,21 +24,48 @@
 		type ContraindicationRecord
 	} from '#lib/contraindications.js';
 	import { movementLabel, type MovementRecord } from '#lib/movements.js';
+	import type { SetLogRecord } from '#lib/set-logs.js';
+	import { showUndoToast } from '#lib/toast.svelte.js';
 
 	let client = $state<ClientRecord | null>(null);
 	let displayName = $state('');
 	let rules = $state<ContraindicationRecord[]>([]);
 	let movements = $state<MovementRecord[]>([]);
+	let logs = $state<SetLogRecord[]>([]);
 	let draft = $state<ContraindicationDraft>(emptyContraindicationDraft());
 	let loading = $state(true);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
+	let confirmArchive = $state(false);
 	const locale = $derived(getLocale());
 
 	function movementName(id: string | null): string {
 		const movement = movements.find((item) => item.id === id);
 		return movement ? movementLabel(movement, locale) : '';
 	}
+
+	const historyByDate = $derived.by(() => {
+		const groups: { date: string; rows: SetLogRecord[] }[] = [];
+		for (const log of [...logs].sort((a, b) => (a.performed_on < b.performed_on ? 1 : -1))) {
+			const existing = groups.find((group) => group.date === log.performed_on);
+			if (existing) existing.rows.push(log);
+			else groups.push({ date: log.performed_on, rows: [log] });
+		}
+		return groups;
+	});
+
+	const historyByMovement = $derived.by(() => {
+		const groups: { movementId: string; rows: SetLogRecord[] }[] = [];
+		for (const log of logs) {
+			const existing = groups.find((group) => group.movementId === log.movement_id);
+			if (existing) existing.rows.push(log);
+			else groups.push({ movementId: log.movement_id, rows: [log] });
+		}
+		return groups.map((group) => ({
+			movementId: group.movementId,
+			rows: group.rows.sort((a, b) => (a.performed_on < b.performed_on ? 1 : -1)).slice(0, 6)
+		}));
+	});
 
 	async function load() {
 		loading = true;
@@ -46,7 +75,11 @@
 			client = await getClient(id);
 			displayName = client?.display_name ?? '';
 			if (client) {
-				[rules, movements] = await Promise.all([listContraindications(client.id), listMovements()]);
+				[rules, movements, logs] = await Promise.all([
+					listContraindications(client.id),
+					listMovements(),
+					listSetLogsForClients([client.id])
+				]);
 			}
 		} catch {
 			error = m.error_generic();
@@ -91,6 +124,16 @@
 		}
 	}
 
+	async function archiveClient() {
+		confirmArchive = false;
+		await setStatus('archived');
+		showUndoToast({
+			message: m.client_archived_toast(),
+			undoLabel: m.undo(),
+			onUndo: () => setStatus('active')
+		});
+	}
+
 	async function addRule(event: Event) {
 		event.preventDefault();
 		if (!client || !authState.coach) return;
@@ -127,12 +170,12 @@
 </script>
 
 <svelte:head>
-	<title>{m.client_edit_title()} · {m.app_name()}</title>
+	<title>{client?.display_name ?? m.client_edit_title()} · {m.app_name()}</title>
 </svelte:head>
 
 <section class="stack">
 	<section class="card stack">
-		<a class="phone-only muted" href={resolve(localizeHref('/app/clients') as Path)}>
+		<a class="back-link" href={resolve(localizeHref('/app/clients') as Path)}>
 			{m.clients_back()}
 		</a>
 		{#if loading}
@@ -140,7 +183,8 @@
 		{:else if !client}
 			<h2>{m.client_not_found()}</h2>
 		{:else}
-			<h2>{m.client_edit_title()}</h2>
+			<h1>{client.display_name}</h1>
+			<p class="placeholder-slot">{m.clients_block_placeholder()}</p>
 			<form class="stack" onsubmit={save}>
 				<label>
 					{m.client_name()}
@@ -150,7 +194,12 @@
 				<button type="submit" disabled={busy}>{m.client_save()}</button>
 			</form>
 			{#if client.status === 'active'}
-				<button type="button" class="danger" disabled={busy} onclick={() => setStatus('archived')}>
+				<button
+					type="button"
+					class="danger"
+					disabled={busy}
+					onclick={() => (confirmArchive = true)}
+				>
 					{m.client_archive()}
 				</button>
 			{:else}
@@ -162,6 +211,45 @@
 	</section>
 
 	{#if client}
+		<section class="card stack">
+			<h2>{m.client_history_dates()}</h2>
+			{#if historyByDate.length === 0}
+				<p class="muted">{m.client_history_empty()}</p>
+			{:else}
+				{#each historyByDate as group (group.date)}
+					<div>
+						<strong>{group.date}</strong>
+						<ul>
+							{#each group.rows as row (row.id)}
+								<li>
+									{movementName(row.movement_id)} · {row.load_kg ?? row.band_label ?? '—'} × {row.reps ??
+										'—'}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			{/if}
+		</section>
+
+		<section class="card stack">
+			<h2>{m.client_history_trend()}</h2>
+			{#if historyByMovement.length === 0}
+				<p class="muted">{m.client_history_empty()}</p>
+			{:else}
+				{#each historyByMovement as group (group.movementId)}
+					<div>
+						<strong>{movementName(group.movementId)}</strong>
+						<p class="muted">
+							{group.rows
+								.map((row) => `${row.performed_on}: ${row.load_kg ?? row.band_label ?? '—'}`)
+								.join(' · ')}
+						</p>
+					</div>
+				{/each}
+			{/if}
+		</section>
+
 		<section class="card stack">
 			<h2>{m.contraindications_title()}</h2>
 			<p class="muted">{m.contraindications_help()}</p>
@@ -237,3 +325,13 @@
 		</section>
 	{/if}
 </section>
+
+<ConfirmDialog
+	open={confirmArchive}
+	title={m.client_archive()}
+	body={m.client_archive_confirm()}
+	confirmLabel={m.client_archive()}
+	danger
+	onconfirm={archiveClient}
+	oncancel={() => (confirmArchive = false)}
+/>

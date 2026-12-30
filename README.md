@@ -191,9 +191,10 @@ SPA routes use `@sveltejs/adapter-static` with `fallback: 'index.html'`. Cloudfl
 
 ## App behavior in this foundation
 
-- Default UI language is English, with a switch to Traditional Chinese.
+- Default UI language is English, with a switch to Traditional Chinese in Settings.
 - The coach signs in with Google, or with the local stub during development.
-- After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, plan sessions from pattern slots, record client contraindications, log sets for confirmed sessions, and set a default currency (initial default TWD).
+- After sign-in, Today lists confirmed sessions with Start session. Bottom navigation is Today, Sessions, Clients, Movements, and Settings.
+- After sign-in, the coach can create/edit/archive client records, manage the bilingual movement library, import a Movements CSV, plan sessions from pattern slots, record client contraindications, log sets for confirmed sessions, and set a default currency (initial default TWD). Logging has Focus and All sets views, load and reps steppers, and no RPE field.
 - New sessions default to 60 minutes and the slot order lower push, upper push, lower pull, upper pull or Power, then Core. Planned load and reps prefill from that client's latest logged result, or stay empty when there is no history.
 - A session starts as a Draft and autosaves while the coach edits it. Confirm session marks it Confirmed. Only confirmed sessions belong on that day's list for running and logging. A confirmed session can still be edited.
 - Logging stores actual sets separately from the plan. The coach can swap a movement or change load and reps during the session without editing the plan. A prefilled value is not a completed set until the coach taps Done.

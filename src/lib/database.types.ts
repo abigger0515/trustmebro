@@ -818,6 +818,10 @@ export type Database = {
 				Args: { p_id: string };
 				Returns: Database['public']['Tables']['mcp_access_tokens']['Row'];
 			};
+			restore_mcp_access_token: {
+				Args: { p_id: string };
+				Returns: Database['public']['Tables']['mcp_access_tokens']['Row'];
+			};
 		};
 		Enums: Record<string, never>;
 		CompositeTypes: Record<string, never>;

@@ -5,7 +5,9 @@
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getMovement, setMovementActive, updateMovement } from '#lib/api.js';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import MovementForm from '#lib/components/MovementForm.svelte';
+	import { showUndoToast } from '#lib/toast.svelte.js';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
@@ -21,6 +23,7 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state(false);
+	let confirmDeactivate = $state(false);
 	const locale = $derived(getLocale());
 
 	async function load() {
@@ -74,6 +77,16 @@
 			busy = false;
 		}
 	}
+
+	async function deactivate() {
+		confirmDeactivate = false;
+		await setActive(false);
+		showUndoToast({
+			message: m.movement_deactivated_toast(),
+			undoLabel: m.undo(),
+			onUndo: () => setActive(true)
+		});
+	}
 </script>
 
 <svelte:head>
@@ -81,7 +94,7 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="phone-only muted" href={resolve(localizeHref('/app/movements') as Path)}>
+	<a class="back-link" href={resolve(localizeHref('/app/movements') as Path)}>
 		{m.movements_back()}
 	</a>
 	{#if loading}
@@ -99,7 +112,12 @@
 		{#if saved}<p class="ok">{m.movement_saved()}</p>{/if}
 		{#if error}<p class="error">{error}</p>{/if}
 		{#if movement.active}
-			<button type="button" class="danger" disabled={busy} onclick={() => setActive(false)}>
+			<button
+				type="button"
+				class="danger"
+				disabled={busy}
+				onclick={() => (confirmDeactivate = true)}
+			>
 				{m.movement_deactivate()}
 			</button>
 		{:else}
@@ -109,3 +127,13 @@
 		{/if}
 	{/if}
 </section>
+
+<ConfirmDialog
+	open={confirmDeactivate}
+	title={m.movement_deactivate()}
+	body={m.movement_deactivate_confirm()}
+	confirmLabel={m.movement_deactivate()}
+	danger
+	onconfirm={deactivate}
+	oncancel={() => (confirmDeactivate = false)}
+/>

@@ -36,7 +36,7 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="phone-only muted" href={resolve(localizeHref('/app/movements') as Path)}>
+	<a class="back-link" href={resolve(localizeHref('/app/movements') as Path)}>
 		{m.movements_back()}
 	</a>
 	<h2>{m.movement_new_title()}</h2>

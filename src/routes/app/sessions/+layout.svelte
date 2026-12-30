@@ -4,19 +4,13 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import {
-		listClients,
-		listConfirmedSessionsForDay,
-		listSessionParticipants,
-		listSessions
-	} from '#lib/api.js';
-	import { todayIsoDate, type SessionRecord } from '#lib/sessions.js';
+	import { listClients, listSessionParticipants, listSessions } from '#lib/api.js';
+	import { type SessionRecord } from '#lib/sessions.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	let sessions = $state<SessionRecord[]>([]);
-	let todayConfirmed = $state<SessionRecord[]>([]);
 	let namesBySession = $state<Record<string, string>>({});
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -41,13 +35,8 @@
 		loading = true;
 		error = null;
 		try {
-			const [sessionRows, clientRows, confirmedToday] = await Promise.all([
-				listSessions(),
-				listClients(true),
-				listConfirmedSessionsForDay(todayIsoDate())
-			]);
+			const [sessionRows, clientRows] = await Promise.all([listSessions(), listClients(true)]);
 			sessions = sessionRows;
-			todayConfirmed = confirmedToday;
 			const names: Record<string, string> = {};
 			await Promise.all(
 				sessionRows.map(async (session) => {
@@ -83,24 +72,6 @@
 				{m.sessions_add()}
 			</a>
 		</div>
-
-		<section class="card stack">
-			<h2>{m.sessions_today_confirmed()}</h2>
-			{#if todayConfirmed.length === 0}
-				<p class="muted">{m.sessions_today_empty()}</p>
-			{:else}
-				<ul class="list">
-					{#each todayConfirmed as session (session.id)}
-						<li>
-							<a href={resolve(localizeHref(`/app/sessions/${session.id}/log`) as Path)}>
-								<span>{namesBySession[session.id] || m.session_no_clients()}</span>
-								<span class="muted">{typeLabel(session.session_type)}</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
 
 		{#if loading}
 			<p>{m.loading()}</p>

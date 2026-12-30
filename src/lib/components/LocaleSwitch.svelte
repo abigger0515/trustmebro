@@ -31,7 +31,7 @@
 <style>
 	.switch {
 		display: flex;
-		background: rgba(255, 253, 248, 0.94);
+		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: 999px;
 		overflow: hidden;

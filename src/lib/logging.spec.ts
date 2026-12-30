@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+	collapsedSetLabel,
 	confirmSet,
 	detectSetConflict,
 	hydrateDrafts,
+	nextGroupFocus,
 	participantsForSlot,
 	isolateCacheByUser,
+	prefillFollowingSets,
 	prefillFromPlan,
 	queueHasUnsynced,
 	sessionSyncStatus,
@@ -286,5 +289,51 @@ describe('set logging', () => {
 			)
 		).toBe('conflict');
 		expect(queueHasUnsynced([{ idempotency_key: '1' } as never])).toBe(true);
+	});
+
+	it('prefills later unfinished sets from the previous actual set', () => {
+		const drafts = hydrateDrafts({
+			snapshot: snapshot(),
+			existing: [],
+			loggingSlots: []
+		});
+		const first = confirmSet({
+			...(drafts.find((draft) => draft.set_number === 1) as LocalSetDraft),
+			load_kg: 26,
+			reps: 7
+		});
+		const next = prefillFollowingSets(
+			drafts.map((draft) => (draft.key === first.key ? first : draft)),
+			first
+		);
+		const second = next.find(
+			(draft) => draft.set_number === 2 && draft.participant_id === 'part-a'
+		);
+		expect(second?.load_kg).toBe(26);
+		expect(second?.reps).toBe(7);
+		expect(second?.completed).toBe(false);
+		expect(collapsedSetLabel(first)).toBe('26×7 ✓');
+	});
+
+	it('moves group focus to the next athlete in rotation order', () => {
+		const drafts = hydrateDrafts({
+			snapshot: {
+				...snapshot(),
+				participant_slots: [],
+				planned_sets: []
+			},
+			existing: [],
+			loggingSlots: []
+		}).map((draft) =>
+			draft.participant_id === 'part-a' && draft.set_number === 1 ? confirmSet(draft) : draft
+		);
+		expect(
+			nextGroupFocus({
+				participantIds: ['part-a', 'part-b'],
+				drafts,
+				slotId: 'slot-1',
+				currentParticipantId: 'part-a'
+			})
+		).toEqual({ participantId: 'part-b', setNumber: 1 });
 	});
 });

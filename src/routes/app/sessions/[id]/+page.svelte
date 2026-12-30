@@ -17,13 +17,18 @@
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import type { ClientRecord } from '#lib/clients.js';
-	import SlotMovementSelect from '#lib/components/SlotMovementSelect.svelte';
+	import SwapMovementList from '#lib/components/SwapMovementList.svelte';
 	import {
 		participantNeedsDecision,
 		sessionNeedsDecision,
 		type ContraindicationRecord
 	} from '#lib/contraindications.js';
-	import { movementLabel, MOVEMENT_PATTERNS, type MovementRecord } from '#lib/movements.js';
+	import {
+		matchesMovementQuery,
+		movementLabel,
+		MOVEMENT_PATTERNS,
+		type MovementRecord
+	} from '#lib/movements.js';
 	import { patternLabel } from '#lib/pattern-labels.js';
 	import {
 		applyParticipantMovement,
@@ -35,6 +40,7 @@
 		effectiveMovementId,
 		emptySets,
 		newSlotId,
+		patternMatchesSlot,
 		reorderSlots,
 		resizeSets,
 		SESSION_TYPES,
@@ -88,7 +94,27 @@
 	let grabOffsetY = 0;
 	let manualScroll = false;
 	let lastTouchY = 0;
+	let swappingIndex = $state<number | null>(null);
+	let expandedSlots = $state<Record<string, boolean>>({});
+	let libraryQuery = $state('');
+	let activeSlotIndex = $state(0);
+	let phoneLayout = $state(false);
 	const locale = $derived(getLocale());
+	const aiDraft = $derived(page.url.searchParams.get('ai') === '1');
+	const confirmBlocked = $derived(
+		draft ? sessionNeedsDecision(draft.slots, rulesByClient, movements) : false
+	);
+	const libraryMovements = $derived(
+		movements.filter((movement) => {
+			if (!movement.active || !matchesMovementQuery(movement, libraryQuery)) return false;
+			const slot = draft?.slots[activeSlotIndex];
+			return (
+				!slot ||
+				patternMatchesSlot(slot.pattern, movement.pattern) ||
+				movement.id === slot.movement_id
+			);
+		})
+	);
 	const displaySlots = $derived.by(() => {
 		if (!draft) return [];
 		if (!draggedId || dragIndex === null) return draft.slots;
@@ -204,6 +230,16 @@
 		hydrated = false;
 		skipAutosave = true;
 		void load();
+	});
+
+	$effect(() => {
+		const media = window.matchMedia('(max-width: 959px)');
+		const sync = () => {
+			phoneLayout = media.matches;
+		};
+		sync();
+		media.addEventListener('change', sync);
+		return () => media.removeEventListener('change', sync);
 	});
 
 	$effect(() => {
@@ -548,7 +584,7 @@
 </svelte:head>
 
 <section class="stack">
-	<a class="muted" href={resolve(localizeHref('/app/sessions') as Path)}>
+	<a class="back-link" href={resolve(localizeHref('/app/sessions') as Path)}>
 		{m.sessions_back()}
 	</a>
 	{#if loading}
@@ -557,6 +593,9 @@
 		<section class="card"><h2>{m.session_not_found()}</h2></section>
 	{:else}
 		<form class="stack" onsubmit={save}>
+			{#if aiDraft}
+				<p class="warn">{m.session_ai_draft_help()}</p>
+			{/if}
 			<section class="card stack">
 				<div class="spread">
 					<h2>{m.session_edit_title()}</h2>
@@ -575,15 +614,16 @@
 					</p>
 				{/if}
 				{#if draft.plan_state === 'draft'}
-					<button type="button" disabled={busy} onclick={confirmCurrent}>
+					<button type="button" disabled={busy || confirmBlocked} onclick={confirmCurrent}>
 						{m.session_confirm()}
 					</button>
+					{#if confirmBlocked}<p class="warn">{m.session_decision_required()}</p>{/if}
 				{:else}
 					<a
 						class="button"
 						href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
 					>
-						{m.log_open()}
+						{m.today_start_session()}
 					</a>
 				{/if}
 				{#if saved}<p class="ok">
@@ -633,147 +673,209 @@
 			{/if}
 
 			<p class="muted">{m.session_reorder_help()}</p>
-			<div class="slot-grid" bind:this={slotGrid}>
-				{#each displaySlots as slot, index (slot.id)}
-					<!-- Keyboard reordering needs a focusable card without a visible handle. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-					<div
-						class={['card', 'stack', 'slot-card', { placeholder: draggedId === slot.id }]}
-						data-slot-index={index}
-						role="group"
-						tabindex="0"
-						aria-label={`${patternLabel(slot.pattern)}. ${m.session_reorder_slot()}`}
-						onpointerdown={(event) => onCardPointerDown(event, slot.id)}
-						onkeydown={(event) => onCardKey(event, slot.id)}
-					>
-						{#if draggedId === slot.id}
-							<h3>{patternLabel(slot.pattern)}</h3>
-						{:else}
-							<div class="spread">
+			<div class="builder-layout">
+				<aside class="library-pane card stack">
+					<h3>{m.session_library()}</h3>
+					<label>
+						{m.movements_search()}
+						<input
+							bind:value={libraryQuery}
+							placeholder={m.movements_search_placeholder()}
+							autocomplete="off"
+						/>
+					</label>
+					<div class="swap-list">
+						{#each libraryMovements as movement (movement.id)}
+							<button type="button" onclick={() => onMovementChange(activeSlotIndex, movement.id)}>
+								<span>{movementLabel(movement, locale)}</span>
+							</button>
+						{/each}
+					</div>
+				</aside>
+				<div class="slot-grid" bind:this={slotGrid}>
+					{#each displaySlots as slot, index (slot.id)}
+						<!-- Keyboard reordering needs a focusable card without a visible handle. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+						<div
+							class={[
+								'card',
+								'stack',
+								'slot-card',
+								{
+									placeholder: draggedId === slot.id,
+									'slot-collapsed': phoneLayout && !expandedSlots[slot.id]
+								}
+							]}
+							data-slot-index={index}
+							role="group"
+							tabindex="0"
+							aria-label={`${patternLabel(slot.pattern)}. ${m.session_reorder_slot()}`}
+							onpointerdown={(event) => {
+								activeSlotIndex = index;
+								onCardPointerDown(event, slot.id);
+							}}
+							onkeydown={(event) => onCardKey(event, slot.id)}
+						>
+							{#if draggedId === slot.id}
 								<h3>{patternLabel(slot.pattern)}</h3>
-							</div>
-							<label>
-								{m.movement_pattern()}
-								<select
-									value={slot.pattern}
-									onchange={(event) =>
-										updateSlot(index, {
-											...slot,
-											pattern: event.currentTarget.value as SlotDraft['pattern']
-										})}
-								>
-									{#each MOVEMENT_PATTERNS as pattern (pattern)}
-										<option value={pattern}>{patternLabel(pattern)}</option>
-									{/each}
-								</select>
-							</label>
-							<SlotMovementSelect
-								{movements}
-								pattern={slot.pattern}
-								value={slot.movement_id ?? ''}
-								includeId={slot.movement_id}
-								onchange={(value: string) => onMovementChange(index, value)}
-							/>
-							{#if slotParticipant(slot)?.contraindication_decision === 'substituted'}
-								<label>
-									{m.session_client_movement()}
-									<select
-										value={slotParticipant(slot)?.movement_id ?? ''}
-										onchange={(event) =>
-											chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
+							{:else}
+								<div class="spread">
+									<h3>{patternLabel(slot.pattern)}</h3>
+									{#if phoneLayout}
+										<button
+											type="button"
+											class="secondary"
+											onclick={() =>
+												(expandedSlots = {
+													...expandedSlots,
+													[slot.id]: !expandedSlots[slot.id]
+												})}
+										>
+											{expandedSlots[slot.id] ? m.session_collapse_slot() : m.session_expand_slot()}
+										</button>
+									{/if}
+								</div>
+								<p>
+									<strong>
+										{slotEffectiveMovement(slot)
+											? movementLabel(slotEffectiveMovement(slot)!, locale)
+											: m.session_movement()}
+									</strong>
+								</p>
+								<div class="row">
+									<button
+										type="button"
+										class="secondary"
+										onclick={() => (swappingIndex = swappingIndex === index ? null : index)}
 									>
-										{#each movements.filter((movement) => movement.active || movement.id === slotParticipant(slot)?.movement_id) as movement (movement.id)}
-											<option value={movement.id}>{movementLabel(movement, locale)}</option>
-										{/each}
-									</select>
-								</label>
-							{/if}
-							<label>
-								{m.session_sets()}
-								<input
-									type="number"
-									min="1"
-									max="20"
-									value={slot.set_count}
-									onchange={(event) => onSetCountChange(index, event.currentTarget.value)}
-								/>
-							</label>
-
-							{#if slotParticipant(slot) && slot.movement_id}
-								{#if slotParticipant(slot)?.contraindication_decision === 'substituted' && slotEffectiveMovement(slot)}
-									<p class="warn">{substitutedLabel(slot)}</p>
-								{:else if slotNeedsDecision(slot)}
-									<div class="warn stack">
-										<p>{m.session_contraindication_warning()}</p>
-										<div class="row">
-											<button type="button" onclick={() => keepMovement(index, slotClientId(slot))}>
-												{m.session_keep_movement()}
-											</button>
-										</div>
-										<label>
-											{m.session_choose_substitute()}
-											<select
-												onchange={(event) =>
-													chooseSubstitute(index, slotClientId(slot), event.currentTarget.value)}
-											>
-												<option value="">{m.movement_choose()}</option>
-												{#each movements.filter((movement) => movement.active) as movement (movement.id)}
-													<option value={movement.id}>{movementLabel(movement, locale)}</option>
-												{/each}
-											</select>
-										</label>
-									</div>
-								{:else if slotParticipant(slot)?.contraindication_decision === 'kept'}
-									<p class="warn">{m.session_kept_warning()}</p>
+										{m.session_swap_movement()}
+									</button>
+									<label>
+										{m.session_sets()}
+										<input
+											type="number"
+											min="1"
+											max="20"
+											value={slot.set_count}
+											onchange={(event) => onSetCountChange(index, event.currentTarget.value)}
+										/>
+									</label>
+								</div>
+								{#if swappingIndex === index}
+									<SwapMovementList
+										{movements}
+										pattern={slot.pattern}
+										clientIds={draft.participant_ids}
+										clientNames={Object.fromEntries(
+											draft.participant_ids.map((id) => [id, clientName(id)])
+										)}
+										{logs}
+										includeId={slot.movement_id}
+										onchange={(value: string) => {
+											onMovementChange(index, value);
+											swappingIndex = null;
+										}}
+									/>
 								{/if}
+								<div class="slot-body stack">
+									<label>
+										{m.movement_pattern()}
+										<select
+											value={slot.pattern}
+											onchange={(event) =>
+												updateSlot(index, {
+													...slot,
+													pattern: event.currentTarget.value as SlotDraft['pattern']
+												})}
+										>
+											{#each MOVEMENT_PATTERNS as pattern (pattern)}
+												<option value={pattern}>{patternLabel(pattern)}</option>
+											{/each}
+										</select>
+									</label>
 
-								{#if slotLastResult(slot)}
-									<p class="ok">{lastResultLabel(slot)}</p>
-								{:else}
-									<p class="muted">{m.session_no_history()}</p>
-								{/if}
+									{#if slotParticipant(slot) && slot.movement_id}
+										{#if slotLastResult(slot)}
+											<p class="ok">{lastResultLabel(slot)}</p>
+										{:else}
+											<p class="muted">{m.session_no_history()}</p>
+										{/if}
 
-								<div class="set-grid">
-									{#each slotParticipant(slot)?.sets ?? [] as set (set.set_number)}
-										<div class="set-row">
-											<span>{m.session_set_n({ n: String(set.set_number) })}</span>
-											{#if slotEffectiveMovement(slot)?.load_type === 'band'}
-												<input bind:value={set.band_label} placeholder={m.session_band()} />
-											{:else if slotEffectiveMovement(slot)?.load_type === 'time'}
-												<input
-													bind:value={set.duration_seconds}
-													inputmode="numeric"
-													placeholder={m.session_seconds()}
-												/>
-											{:else}
-												<input
-													bind:value={set.load_kg}
-													inputmode="decimal"
-													placeholder={m.session_load()}
-												/>
-											{/if}
-											<input
-												bind:value={set.reps}
-												inputmode="numeric"
-												placeholder={m.session_reps()}
-											/>
+										<div class="set-grid">
+											<div class="set-head">
+												<span></span>
+												<span>{m.session_load()}</span>
+												<span>{m.session_reps()}</span>
+											</div>
+											{#each slotParticipant(slot)?.sets ?? [] as set (set.set_number)}
+												<div class="set-row">
+													<span>{m.session_set_n({ n: String(set.set_number) })}</span>
+													{#if slotEffectiveMovement(slot)?.load_type === 'band'}
+														<input bind:value={set.band_label} placeholder={m.session_band()} />
+													{:else if slotEffectiveMovement(slot)?.load_type === 'time'}
+														<input
+															bind:value={set.duration_seconds}
+															inputmode="numeric"
+															placeholder={m.session_seconds()}
+														/>
+													{:else}
+														<input
+															bind:value={set.load_kg}
+															inputmode="decimal"
+															placeholder={m.session_load()}
+														/>
+													{/if}
+													<input
+														bind:value={set.reps}
+														inputmode="numeric"
+														placeholder={m.session_reps()}
+													/>
+												</div>
+											{/each}
 										</div>
-									{/each}
+
+										{#if slotParticipant(slot)?.contraindication_decision === 'substituted' && slotEffectiveMovement(slot)}
+											<p class="warn">{substitutedLabel(slot)}</p>
+										{:else if slotNeedsDecision(slot)}
+											<div class="warn stack">
+												<p>{m.session_contraindication_warning()}</p>
+												<div class="row">
+													<button
+														type="button"
+														onclick={() => keepMovement(index, slotClientId(slot))}
+													>
+														{m.session_keep_movement()}
+													</button>
+												</div>
+												<SwapMovementList
+													{movements}
+													pattern={slot.pattern}
+													clientIds={[slotClientId(slot)]}
+													clientNames={{ [slotClientId(slot)]: clientName(slotClientId(slot)) }}
+													{logs}
+													onchange={(value: string) =>
+														chooseSubstitute(index, slotClientId(slot), value)}
+												/>
+											</div>
+										{:else if slotParticipant(slot)?.contraindication_decision === 'kept'}
+											<p class="warn">{m.session_kept_warning()}</p>
+										{/if}
+									{/if}
+
+									<button
+										type="button"
+										class="secondary"
+										disabled={draft.slots.length <= 1}
+										onclick={() => removeSlot(index)}
+									>
+										{m.session_remove_slot()}
+									</button>
 								</div>
 							{/if}
-
-							<button
-								type="button"
-								class="secondary"
-								disabled={draft.slots.length <= 1}
-								onclick={() => removeSlot(index)}
-							>
-								{m.session_remove_slot()}
-							</button>
-						{/if}
-					</div>
-				{/each}
+						</div>
+					{/each}
+				</div>
 			</div>
 
 			{#if draggedSlot}

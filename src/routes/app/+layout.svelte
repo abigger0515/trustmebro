@@ -5,9 +5,8 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { authState, signOut } from '#lib/auth.svelte.js';
-	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
-	import { clearLoggingCache, hasUnsyncedLogging } from '#lib/logging-sync.js';
+	import { authState } from '#lib/auth.svelte.js';
+	import UndoToast from '#lib/components/UndoToast.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -18,26 +17,15 @@
 		}
 	});
 
-	async function logout() {
-		const userId = authState.user?.id;
-		if (userId && (await hasUnsyncedLogging(userId))) {
-			if (!window.confirm(m.sign_out_unsynced())) return;
-		}
-		if (userId) await clearLoggingCache(userId);
-		else await clearLoggingCache();
-		await signOut();
-		await goto(resolve(localizeHref('/') as Path));
-	}
-
 	function current(path: string): 'page' | undefined {
 		const pathname = page.url.pathname.replace(/\/zh-tw(?=\/|$)/, '') || '/';
-		if (path === '/app') return pathname === '/app' || pathname === '/app/' ? 'page' : undefined;
+		if (path === '/app') {
+			if (pathname.includes('/log')) return 'page';
+			return pathname === '/app' || pathname === '/app/' ? 'page' : undefined;
+		}
 		if (path === '/app/sessions') {
 			if (pathname.includes('/log')) return undefined;
 			return pathname === path || pathname.startsWith(`${path}/`) ? 'page' : undefined;
-		}
-		if (path === '/app/log') {
-			return pathname === '/app/log' || pathname.includes('/log') ? 'page' : undefined;
 		}
 		return pathname === path || pathname.startsWith(`${path}/`) ? 'page' : undefined;
 	}
@@ -45,7 +33,7 @@
 
 <svelte:head>
 	<title
-		>{authState.coach ? m.home_title() : authState.user ? m.no_coach_title() : m.app_name()} · {m.app_name()}</title
+		>{authState.coach ? m.nav_today() : authState.user ? m.no_coach_title() : m.app_name()} · {m.app_name()}</title
 	>
 </svelte:head>
 
@@ -57,7 +45,13 @@
 		{#if authState.coach}
 			<nav class="nav-desktop">
 				<a href={resolve(localizeHref('/app') as Path)} aria-current={current('/app')}>
-					{m.nav_home()}
+					{m.nav_today()}
+				</a>
+				<a
+					href={resolve(localizeHref('/app/sessions') as Path)}
+					aria-current={current('/app/sessions')}
+				>
+					{m.nav_sessions()}
 				</a>
 				<a
 					href={resolve(localizeHref('/app/clients') as Path)}
@@ -71,15 +65,6 @@
 				>
 					{m.nav_movements()}
 				</a>
-				<a href={resolve(localizeHref('/app/log') as Path)} aria-current={current('/app/log')}>
-					{m.nav_log()}
-				</a>
-				<a
-					href={resolve(localizeHref('/app/sessions') as Path)}
-					aria-current={current('/app/sessions')}
-				>
-					{m.nav_sessions()}
-				</a>
 				<a
 					href={resolve(localizeHref('/app/settings') as Path)}
 					aria-current={current('/app/settings')}
@@ -88,10 +73,6 @@
 				</a>
 			</nav>
 		{/if}
-		<div class="row">
-			<LocaleSwitch />
-			<button type="button" class="secondary" onclick={logout}>{m.sign_out()}</button>
-		</div>
 	</header>
 
 	{#if !authState.coach}
@@ -105,7 +86,13 @@
 		{@render children()}
 		<nav class="nav">
 			<a href={resolve(localizeHref('/app') as Path)} aria-current={current('/app')}>
-				{m.nav_home()}
+				{m.nav_today()}
+			</a>
+			<a
+				href={resolve(localizeHref('/app/sessions') as Path)}
+				aria-current={current('/app/sessions')}
+			>
+				{m.nav_sessions()}
 			</a>
 			<a
 				href={resolve(localizeHref('/app/clients') as Path)}
@@ -119,15 +106,6 @@
 			>
 				{m.nav_movements()}
 			</a>
-			<a href={resolve(localizeHref('/app/log') as Path)} aria-current={current('/app/log')}>
-				{m.nav_log()}
-			</a>
-			<a
-				href={resolve(localizeHref('/app/sessions') as Path)}
-				aria-current={current('/app/sessions')}
-			>
-				{m.nav_sessions()}
-			</a>
 			<a
 				href={resolve(localizeHref('/app/settings') as Path)}
 				aria-current={current('/app/settings')}
@@ -135,5 +113,6 @@
 				{m.nav_settings()}
 			</a>
 		</nav>
+		<UndoToast />
 	{/if}
 {/if}
