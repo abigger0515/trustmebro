@@ -441,6 +441,66 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			mcp_access_tokens: {
+				Row: {
+					id: string;
+					coach_id: string;
+					name: string;
+					token_prefix: string;
+					token_hash: string;
+					created_at: string;
+					last_used_at: string | null;
+					revoked_at: string | null;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					name: string;
+					token_prefix: string;
+					token_hash: string;
+					created_at?: string;
+					last_used_at?: string | null;
+					revoked_at?: string | null;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					name?: string;
+					token_prefix?: string;
+					token_hash?: string;
+					created_at?: string;
+					last_used_at?: string | null;
+					revoked_at?: string | null;
+				};
+				Relationships: [];
+			};
+			session_agent_events: {
+				Row: {
+					id: string;
+					coach_id: string;
+					session_id: string;
+					token_id: string | null;
+					action: 'created' | 'updated';
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					session_id: string;
+					token_id?: string | null;
+					action: 'created' | 'updated';
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					session_id?: string;
+					token_id?: string | null;
+					action?: 'created' | 'updated';
+					created_at?: string;
+				};
+				Relationships: [];
+			};
 			logging_slots: {
 				Row: {
 					id: string;
@@ -743,6 +803,20 @@ export type Database = {
 					p_base_version?: number;
 				};
 				Returns: Json;
+			};
+			create_mcp_access_token: {
+				Args: { p_name: string };
+				Returns: {
+					id: string;
+					name: string;
+					token: string;
+					token_prefix: string;
+					created_at: string;
+				}[];
+			};
+			revoke_mcp_access_token: {
+				Args: { p_id: string };
+				Returns: Database['public']['Tables']['mcp_access_tokens']['Row'];
 			};
 		};
 		Enums: Record<string, never>;

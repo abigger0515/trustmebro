@@ -278,9 +278,30 @@ label {
 .filters,
 .form-grid,
 .home-grid,
-.master-detail {
+.master-detail,
+.settings-grid {
 	display: grid;
 	gap: 1rem;
+}
+
+.token-once {
+	display: block;
+	overflow-wrap: anywhere;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: white;
+}
+
+.token-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	align-items: center;
+	padding: 1rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: white;
 }
 
 .desktop-table,
@@ -546,7 +567,8 @@ tr.invalid {
 
 	.home-grid,
 	.form-grid,
-	.filters {
+	.filters,
+	.settings-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 

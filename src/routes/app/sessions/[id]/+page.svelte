@@ -11,6 +11,7 @@
 		listMovements,
 		listSetLogsForClients,
 		confirmSession,
+		listSessionAgentEvents,
 		loadSessionDraft,
 		savePlannedSession
 	} from '#lib/api.js';
@@ -65,6 +66,7 @@
 	let autosaved = $state(false);
 	let hydrated = $state(false);
 	let skipAutosave = $state(true);
+	let agentEvents = $state<{ action: 'created' | 'updated'; created_at: string }[]>([]);
 	let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 	let draggedId = $state<string | null>(null);
 	let dragIndex = $state<number | null>(null);
@@ -179,6 +181,7 @@
 			activeClientId = sessionDraft?.participant_ids[0] ?? '';
 			if (sessionDraft) {
 				logs = await listSetLogsForClients(sessionDraft.participant_ids);
+				agentEvents = await listSessionAgentEvents(page.params.id ?? '');
 				const rules: Record<string, ContraindicationRecord[]> = {};
 				await Promise.all(
 					sessionDraft.participant_ids.map(async (clientId) => {
@@ -559,8 +562,18 @@
 					<h2>{m.session_edit_title()}</h2>
 					<span class="muted">
 						{draft.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft()}
+						{#if draft.created_by_kind === 'agent'}
+							· {m.session_created_by_agent()}
+						{/if}
 					</span>
 				</div>
+				{#if agentEvents[0]}
+					<p class="muted">
+						{m.session_edited_by_agent()} · {agentEvents[0].created_at
+							.slice(0, 16)
+							.replace('T', ' ')}
+					</p>
+				{/if}
 				{#if draft.plan_state === 'draft'}
 					<button type="button" disabled={busy} onclick={confirmCurrent}>
 						{m.session_confirm()}

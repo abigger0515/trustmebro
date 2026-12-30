@@ -69,7 +69,15 @@ The Product Owner chose this stack on 2026-12-29:
 
    Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
-5. Sign in:
+5. To use MCP locally, serve the function in another terminal:
+
+   ```sh
+   npx supabase functions serve mcp --no-verify-jwt
+   ```
+
+   Local MCP URL: [http://127.0.0.1:54321/functions/v1/mcp](http://127.0.0.1:54321/functions/v1/mcp).
+
+6. Sign in:
 
    - **Google:** enable the local Google provider as described below, then use **Sign in with Google**.
    - **Local stub, no Google credentials required:** with `PUBLIC_AUTH_STUB=true`, use **Continue as local coach**. The seeded account is `coach@localhost.test` / `local-dev-password`. **Continue as user without coach access** signs in `visitor@localhost.test`, who can authenticate but cannot read coaching data.
@@ -86,13 +94,14 @@ Stop Supabase with `npx supabase stop`.
 
 Copy [`.env.example`](.env.example). Do not commit `.env`, `.env.local`, or any secret.
 
-| Variable                                  | Where it is used                   | Secret?                      | Purpose                                                    |
-| ----------------------------------------- | ---------------------------------- | ---------------------------- | ---------------------------------------------------------- |
-| `PUBLIC_SUPABASE_URL`                     | Browser and Cloudflare Pages build | No                           | Supabase project URL                                       |
-| `PUBLIC_SUPABASE_PUBLISHABLE_KEY`         | Browser and Cloudflare Pages build | No, but environment-specific | Supabase publishable (anon) key                            |
-| `PUBLIC_AUTH_STUB`                        | Browser                            | No                           | Local stub sign-in. Must be unset or `false` in production |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | Local Supabase Auth only           | Yes                          | Google OAuth client ID for `npx supabase start`            |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`    | Local Supabase Auth only           | Yes                          | Google OAuth client secret for local Auth                  |
+| Variable                                  | Where it is used                   | Secret?                      | Purpose                                                                                    |
+| ----------------------------------------- | ---------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `PUBLIC_SUPABASE_URL`                     | Browser and Cloudflare Pages build | No                           | Supabase project URL                                                                       |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY`         | Browser and Cloudflare Pages build | No, but environment-specific | Supabase publishable (anon) key                                                            |
+| `PUBLIC_AUTH_STUB`                        | Browser                            | No                           | Local stub sign-in. Must be unset or `false` in production                                 |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | Local Supabase Auth only           | Yes                          | Google OAuth client ID for `npx supabase start`                                            |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`    | Local Supabase Auth only           | Yes                          | Google OAuth client secret for local Auth                                                  |
+| `MCP_JWT_SECRET`                          | MCP Edge Function only             | Yes                          | JWT secret used to mint short-lived coach tokens after a personal access token is accepted |
 
 Never put a Supabase secret key, service-role key, Google client secret, or Cloudflare API token in a `PUBLIC_` variable or in the frontend bundle.
 
@@ -197,6 +206,38 @@ SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
 - Screens are responsive: phone layouts keep large tap targets; desktop layouts use wider tables and list-plus-detail panes.
 - Clients have no accounts in Phase 1. `clients.profile_id` stays nullable so Phase 2 can link an account later.
 - Row Level Security keeps each coach inside their own workspace. An authenticated user without a coach row cannot read coaching data.
+- Settings can create and revoke MCP access tokens. Agents use those tokens to read coaching data and to create or update draft sessions only.
+
+## Connect an MCP client
+
+1. Sign in as the coach and open **Settings**.
+2. Create an agent access token and copy it. The raw token is shown once.
+3. Point the MCP client at the remote Streamable HTTP URL and send the token as a bearer header.
+
+Local URL: `http://127.0.0.1:54321/functions/v1/mcp`
+
+Hosted URL: `https://<project-ref>.supabase.co/functions/v1/mcp`
+
+Deploy the function with `npx supabase functions deploy mcp`. Set the function secret `MCP_JWT_SECRET` to the project's JWT secret if the Edge Runtime does not already provide it.
+
+Example Cursor or Claude Desktop config:
+
+```json
+{
+	"mcpServers": {
+		"trustmebro": {
+			"url": "http://127.0.0.1:54321/functions/v1/mcp",
+			"headers": {
+				"Authorization": "Bearer tmb_paste_the_settings_token_here"
+			}
+		}
+	}
+}
+```
+
+The agent can list clients, read contraindications and history, search movements, and create or update **draft** sessions. Only the coach can confirm a draft in the app. Revoke the token in Settings to stop access immediately.
+
+MCP tools: `list_clients`, `get_client`, `get_client_history`, `search_movements`, `get_session`, `create_draft_session`, `update_draft_session`.
 
 ## Workflow
 
