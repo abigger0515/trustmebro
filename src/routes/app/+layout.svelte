@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { authState, signOut } from '#lib/auth.svelte.js';
 	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
+	import { clearLoggingCache, hasUnsyncedLogging } from '#lib/logging-sync.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -18,6 +19,12 @@
 	});
 
 	async function logout() {
+		const userId = authState.user?.id;
+		if (userId && (await hasUnsyncedLogging(userId))) {
+			if (!window.confirm(m.sign_out_unsynced())) return;
+		}
+		if (userId) await clearLoggingCache(userId);
+		else await clearLoggingCache();
 		await signOut();
 		await goto(resolve(localizeHref('/') as Path));
 	}
@@ -25,6 +32,13 @@
 	function current(path: string): 'page' | undefined {
 		const pathname = page.url.pathname.replace(/\/zh-tw(?=\/|$)/, '') || '/';
 		if (path === '/app') return pathname === '/app' || pathname === '/app/' ? 'page' : undefined;
+		if (path === '/app/sessions') {
+			if (pathname.includes('/log')) return undefined;
+			return pathname === path || pathname.startsWith(`${path}/`) ? 'page' : undefined;
+		}
+		if (path === '/app/log') {
+			return pathname === '/app/log' || pathname.includes('/log') ? 'page' : undefined;
+		}
 		return pathname === path || pathname.startsWith(`${path}/`) ? 'page' : undefined;
 	}
 </script>
@@ -56,6 +70,9 @@
 					aria-current={current('/app/movements')}
 				>
 					{m.nav_movements()}
+				</a>
+				<a href={resolve(localizeHref('/app/log') as Path)} aria-current={current('/app/log')}>
+					{m.nav_log()}
 				</a>
 				<a
 					href={resolve(localizeHref('/app/sessions') as Path)}
@@ -101,6 +118,9 @@
 				aria-current={current('/app/movements')}
 			>
 				{m.nav_movements()}
+			</a>
+			<a href={resolve(localizeHref('/app/log') as Path)} aria-current={current('/app/log')}>
+				{m.nav_log()}
 			</a>
 			<a
 				href={resolve(localizeHref('/app/sessions') as Path)}

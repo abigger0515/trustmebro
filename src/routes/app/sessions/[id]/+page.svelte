@@ -578,6 +578,13 @@
 					<button type="button" disabled={busy} onclick={confirmCurrent}>
 						{m.session_confirm()}
 					</button>
+				{:else}
+					<a
+						class="button"
+						href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
+					>
+						{m.log_open()}
+					</a>
 				{/if}
 				{#if saved}<p class="ok">
 						{draft.plan_state === 'confirmed' ? m.session_confirmed() : m.session_saved()}

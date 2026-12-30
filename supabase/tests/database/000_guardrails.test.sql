@@ -60,6 +60,11 @@ select is_empty(
         'participant_slots',
         'planned_sets',
         'set_logs',
+        'logging_slots',
+        'set_drafts',
+        'set_draft_revisions',
+        'set_draft_conflicts',
+        'sync_operations',
         'mcp_access_tokens',
         'session_agent_events'
       )

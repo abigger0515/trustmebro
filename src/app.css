@@ -195,7 +195,7 @@ label {
 	left: 0;
 	right: 0;
 	bottom: 0;
-	grid-template-columns: repeat(5, 1fr);
+	grid-template-columns: repeat(6, 1fr);
 	padding: 0.5rem;
 	background: rgba(255, 253, 248, 0.96);
 	border-top: 1px solid var(--line);
@@ -217,8 +217,8 @@ label {
 }
 
 .nav a {
-	font-size: 0.78rem;
-	padding: 0 0.15rem;
+	font-size: 0.72rem;
+	padding: 0 0.1rem;
 }
 
 .nav a[aria-current='page'],
@@ -405,6 +405,133 @@ body.slot-dragging {
 	padding: 0 0.35rem;
 }
 
+.slot-switch,
+.band-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.chip {
+	min-height: var(--tap);
+	min-width: var(--tap);
+	padding: 0.6rem 0.9rem;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: white;
+	color: var(--ink);
+}
+
+.chip.selected {
+	background: var(--accent);
+	color: var(--accent-ink);
+	border-color: var(--accent);
+}
+
+.set-card {
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.55rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: white;
+}
+
+.more-link {
+	min-height: 36px;
+	padding: 0.2rem 0;
+	background: transparent;
+	color: var(--accent);
+	justify-content: flex-start;
+}
+
+.set-line {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+	gap: 0.5rem;
+	align-items: end;
+}
+
+.set-line .done-btn {
+	width: auto;
+	min-width: 5.5rem;
+	padding-inline: 0.9rem;
+}
+
+.set-card.done {
+	border-color: #b7d7c6;
+	background: #f3faf6;
+}
+
+.set-card.conflict {
+	border-color: #efd2a8;
+	background: #fff8ee;
+}
+
+.stepper {
+	display: grid;
+	grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+	gap: 0.5rem;
+	align-items: end;
+}
+
+.stepper button {
+	min-width: var(--tap);
+	padding: 0;
+	font-size: 1.4rem;
+}
+
+.done-btn {
+	min-height: var(--tap);
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+.sync-pill {
+	margin: 0;
+	padding: 0.45rem 0.8rem;
+	border-radius: 999px;
+	background: #e7eef2;
+	font-weight: 700;
+}
+
+.sync-pill[data-status='conflict'] {
+	background: #fff4e5;
+	color: #8a4b08;
+}
+
+.sync-pill[data-status='pending'] {
+	background: #eef3ff;
+}
+
+.athlete-row {
+	padding: 0.45rem 0 0.1rem;
+	border-top: 1px solid var(--line);
+	gap: 0.45rem;
+}
+
+.athlete-row h3 {
+	margin: 0;
+}
+
+.log-page {
+	padding-bottom: 6rem;
+}
+
+.log-head h1 {
+	font-size: 1.35rem;
+}
+
+.log-page .card.logger {
+	padding: 0.8rem;
+}
+
+@media (min-width: 960px) {
+	.athlete-row .set-card {
+		display: grid;
+	}
+}
+
 th,
 td {
 	text-align: left;
@@ -512,6 +639,28 @@ tr.invalid {
 
 	.master-detail.show-detail .pane-list {
 		display: grid;
+	}
+
+	.log-page {
+		padding-bottom: 2rem;
+	}
+
+	.logger {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		align-items: start;
+	}
+
+	.logger > div {
+		grid-column: 1 / -1;
+	}
+
+	.athlete-row {
+		padding: 1rem;
+		border: 1px solid var(--line);
+		border-radius: 14px;
+		background: white;
 	}
 
 	.sign-in-grid {

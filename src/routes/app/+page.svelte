@@ -30,8 +30,14 @@
 			</a>
 		</section>
 		<section class="card stack">
+			<h2>{m.nav_log()}</h2>
+			<a class="button" href={resolve(localizeHref('/app/log') as Path)}>
+				{m.home_log_cta()}
+			</a>
+		</section>
+		<section class="card stack">
 			<h2>{m.nav_sessions()}</h2>
-			<a class="button" href={resolve(localizeHref('/app/sessions') as Path)}>
+			<a class="button secondary" href={resolve(localizeHref('/app/sessions') as Path)}>
 				{m.home_sessions_cta()}
 			</a>
 		</section>

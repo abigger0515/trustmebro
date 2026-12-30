@@ -15,6 +15,14 @@ import {
 	type ContraindicationRecord
 } from './contraindications';
 import type { SetLogRecord } from './set-logs';
+import type { Json } from './database.types';
+import type {
+	LoggingOperationKind,
+	LoggingSlotRecord,
+	SessionLogSnapshot,
+	SetDraftConflictRecord,
+	SetDraftRecord
+} from './logging';
 import {
 	isValidMcpTokenName,
 	normalizeMcpTokenName,
@@ -685,4 +693,141 @@ export async function listSetLogsForClients(clientIds: string[]): Promise<SetLog
 	const { data, error } = await supabase.from('set_logs').select('*').in('client_id', clientIds);
 	if (error) throw error;
 	return ((data ?? []) as SetLogRecord[]).map(asSetLog);
+}
+
+function asSetDraft(row: SetDraftRecord): SetDraftRecord {
+	return {
+		...row,
+		load_kg: asNumber(row.load_kg),
+		duration_seconds: asNumber(row.duration_seconds),
+		reps: asNumber(row.reps),
+		rpe: asNumber(row.rpe)
+	};
+}
+
+export async function loadSessionLogSnapshot(
+	sessionId: string
+): Promise<SessionLogSnapshot | null> {
+	const session = await getSession(sessionId);
+	if (!session) return null;
+	const supabase = requireClient();
+	const [
+		{ data: participants, error: participantError },
+		{ data: slots, error: slotError },
+		{ data: participantSlots, error: overrideError },
+		{ data: plannedSets, error: setError },
+		{ data: clients, error: clientError },
+		{ data: movements, error: movementError }
+	] = await Promise.all([
+		supabase
+			.from('session_participants')
+			.select('*')
+			.eq('session_id', sessionId)
+			.order('created_at'),
+		supabase.from('session_slots').select('*').eq('session_id', sessionId).order('position'),
+		supabase.from('participant_slots').select('*').eq('session_id', sessionId),
+		supabase.from('planned_sets').select('*').eq('session_id', sessionId).order('set_number'),
+		supabase.from('clients').select('id, display_name'),
+		supabase.from('movements').select('id, name_en, name_zh, pattern, load_type, active, aliases')
+	]);
+	if (participantError) throw participantError;
+	if (slotError) throw slotError;
+	if (overrideError) throw overrideError;
+	if (setError) throw setError;
+	if (clientError) throw clientError;
+	if (movementError) throw movementError;
+
+	const names = new Map((clients ?? []).map((client) => [client.id, client.display_name]));
+	return {
+		session,
+		participants: (participants ?? []).map((participant) => ({
+			...participant,
+			display_name: names.get(participant.client_id) ?? ''
+		})),
+		slots: slots ?? [],
+		participant_slots: participantSlots ?? [],
+		planned_sets: (plannedSets ?? []).map(asPlannedSet),
+		movements: (movements ?? []).map((movement) => ({
+			...movement,
+			aliases: movement.aliases ?? []
+		})),
+		cached_at: new Date().toISOString()
+	};
+}
+
+export async function listLoggingState(sessionId: string): Promise<{
+	drafts: SetDraftRecord[];
+	logging_slots: LoggingSlotRecord[];
+	conflicts: SetDraftConflictRecord[];
+}> {
+	const supabase = requireClient();
+	const [
+		{ data: drafts, error: draftError },
+		{ data: loggingSlots, error: slotError },
+		{ data: conflicts, error: conflictError }
+	] = await Promise.all([
+		supabase.from('set_drafts').select('*').eq('session_id', sessionId).order('set_number'),
+		supabase.from('logging_slots').select('*').eq('session_id', sessionId),
+		supabase.from('set_draft_conflicts').select('*').eq('status', 'open')
+	]);
+	if (draftError) throw draftError;
+	if (slotError) throw slotError;
+	if (conflictError) throw conflictError;
+	const draftRows = (drafts ?? []).map(asSetDraft);
+	const draftIds = new Set(draftRows.map((draft) => draft.id));
+	return {
+		drafts: draftRows,
+		logging_slots: loggingSlots ?? [],
+		conflicts: (conflicts ?? [])
+			.filter((conflict) => draftIds.has(conflict.set_draft_id))
+			.map((conflict) => ({
+				id: conflict.id,
+				coach_id: conflict.coach_id,
+				set_draft_id: conflict.set_draft_id,
+				current_payload:
+					conflict.current_payload && typeof conflict.current_payload === 'object'
+						? (conflict.current_payload as Record<string, unknown>)
+						: {},
+				incoming_payload:
+					conflict.incoming_payload && typeof conflict.incoming_payload === 'object'
+						? (conflict.incoming_payload as Record<string, unknown>)
+						: {},
+				status: conflict.status,
+				created_at: conflict.created_at
+			}))
+	};
+}
+
+export type LoggingOperationResult = {
+	status: 'applied' | 'conflict';
+	session_status?: string;
+	draft?: Record<string, unknown>;
+	conflict?: {
+		id: string;
+		set_draft_id: string;
+		current_payload: Record<string, unknown>;
+		incoming_payload: Record<string, unknown>;
+		status: string;
+	};
+	logging_slot?: Record<string, unknown>;
+	conflict_id?: string;
+};
+
+export async function applyLoggingOperation(input: {
+	idempotency_key: string;
+	session_id: string;
+	operation_kind: LoggingOperationKind;
+	payload: Record<string, unknown>;
+	base_version: number;
+}): Promise<LoggingOperationResult> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('apply_logging_operation', {
+		p_idempotency_key: input.idempotency_key,
+		p_session_id: input.session_id,
+		p_operation_kind: input.operation_kind,
+		p_payload: input.payload as Json,
+		p_base_version: input.base_version
+	});
+	if (error) throw error;
+	return data as LoggingOperationResult;
 }
