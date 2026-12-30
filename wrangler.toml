@@ -1,5 +1,0 @@
-# Cloudflare Pages configuration for the static SvelteKit build.
-# Connect this repository in the Cloudflare dashboard; do not commit API tokens.
-name = "trustmebro"
-pages_build_output_dir = "build"
-compatibility_date = "2026-12-29"

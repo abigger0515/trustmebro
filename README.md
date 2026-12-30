@@ -185,7 +185,7 @@ Phase 1 treats the first successful sign-in as coach onboarding and creates that
    - `PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `PUBLIC_AUTH_STUB=false`
 4. Do **not** choose the default SvelteKit preset output directory `.svelte-kit/cloudflare`. This app builds static files to `build`.
-5. `wrangler.toml` records the Pages project name and output directory. Dashboard Git integration is enough; a Cloudflare API token is optional and must not be committed.
+5. Do not add a `wrangler.toml`: when one exists, Cloudflare Pages ignores the dashboard variables, so `PUBLIC_*` values would be missing from the build. Set build output and variables (Production and Preview) in the dashboard.
 
 SPA routes use `@sveltejs/adapter-static` with `fallback: 'index.html'`. Cloudflare Pages serves `index.html` for unknown paths when the build has no `404.html`.
 
