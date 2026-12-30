@@ -16,6 +16,12 @@ import {
 } from './contraindications';
 import type { SetLogRecord } from './set-logs';
 import {
+	isValidMcpTokenName,
+	normalizeMcpTokenName,
+	type CreatedMcpAccessToken,
+	type McpAccessTokenRecord
+} from './mcp-tokens';
+import {
 	DEFAULT_SESSION_MINUTES,
 	defaultSlots,
 	formatOptionalNumber,
@@ -622,6 +628,55 @@ export async function deleteContraindication(id: string): Promise<void> {
 	const supabase = requireClient();
 	const { error } = await supabase.from('client_contraindications').delete().eq('id', id);
 	if (error) throw error;
+}
+
+export async function listMcpAccessTokens(): Promise<McpAccessTokenRecord[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('mcp_access_tokens')
+		.select('id, coach_id, name, token_prefix, created_at, last_used_at, revoked_at')
+		.order('created_at', { ascending: false });
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function createMcpAccessToken(name: string): Promise<CreatedMcpAccessToken> {
+	if (!isValidMcpTokenName(name)) {
+		throw new Error('invalid_token_name');
+	}
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('create_mcp_access_token', {
+		p_name: normalizeMcpTokenName(name)
+	});
+	if (error) throw error;
+	const row = Array.isArray(data) ? data[0] : data;
+	if (!row?.token) throw new Error('token_create_failed');
+	return {
+		id: row.id,
+		name: row.name,
+		token: row.token,
+		token_prefix: row.token_prefix,
+		created_at: row.created_at
+	};
+}
+
+export async function revokeMcpAccessToken(id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase.rpc('revoke_mcp_access_token', { p_id: id });
+	if (error) throw error;
+}
+
+export async function listSessionAgentEvents(
+	sessionId: string
+): Promise<{ id: string; action: 'created' | 'updated'; created_at: string }[]> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('session_agent_events')
+		.select('id, action, created_at')
+		.eq('session_id', sessionId)
+		.order('created_at', { ascending: false });
+	if (error) throw error;
+	return data ?? [];
 }
 
 export async function listSetLogsForClients(clientIds: string[]): Promise<SetLogRecord[]> {

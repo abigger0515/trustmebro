@@ -30,7 +30,11 @@
 	}
 
 	function planLabel(session: SessionRecord): string {
-		return session.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft();
+		const state =
+			session.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft();
+		return session.created_by_kind === 'agent'
+			? `${state} · ${m.session_created_by_agent()}`
+			: state;
 	}
 
 	async function load() {

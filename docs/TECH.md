@@ -155,7 +155,38 @@ Source workbooks have names ending in `_Training_Log`. Match this suffix case-in
 - Phase 1 RLS tests with two coaches and an authenticated non-coach user. Phase 2 adds tests with two clients in the same group.
 - Mobile browser tests for offline logging and reconnection, plus manual checks on real iPhone and Android phones.
 
-## 8. Open questions for the Product Owner
+## 8. MCP server for agent session planning
+
+Issue #19 exposes TrustMeBro to the coach's own agents through a remote MCP server.
+
+### Hosting
+
+The server is a Supabase Edge Function at `/functions/v1/mcp`. That keeps hosting on the existing Supabase stack, next to Auth and Postgres, and avoids a second runtime on Cloudflare Pages. The function uses the official MCP TypeScript SDK (`@modelcontextprotocol/server`) and Streamable HTTP. The gateway JWT check is off because MCP clients send a TrustMeBro access token, not a Supabase user JWT. The function authenticates every request itself.
+
+### Authentication choice
+
+**Chosen approach: revocable per-coach personal access tokens, created and revoked in Settings.**
+
+OAuth via Supabase Auth is now documented for Claude, ChatGPT, Cursor, and VS Code. It was not chosen for this first MCP release:
+
+- Common clients named in the issue, including the coach's own assistant bot, Cursor, and Claude Desktop, can send `Authorization: Bearer <token>`. That is enough to connect without a public consent flow.
+- ChatGPT connectors prefer OAuth and a public HTTPS URL. This app is not deployed yet, and a consent screen plus dynamic client registration would add a second auth surface before the coach workflow is live.
+- The acceptance rule is that Settings revocation stops access immediately. A personal access token is looked up on every MCP request, so a revoked token fails on the next call. An OAuth access token is a JWT that stays valid until it expires unless the server adds a separate grant-status check.
+- An OAuth access token is a normal coach JWT. Without extra claim checks, that JWT could call PostgREST directly and confirm, finish, or delete. A personal access token is useless outside the MCP function.
+
+The function hashes the bearer token, looks up an unrevoked row, then mints a 60-second coach JWT with `trustmebro_mcp=true`. All reads and writes use that JWT, so the same Row Level Security as the app applies. Database triggers then refuse confirm, Finish, deletes, ledger-related writes, and any change to a session that is not a draft.
+
+OAuth can be added later if ChatGPT or another client cannot send a bearer token. Until then, Settings tokens are the supported path.
+
+### Tools
+
+Read: `list_clients`, `get_client`, `get_client_history`, `search_movements`, `get_session`.
+
+Write: `create_draft_session`, `update_draft_session`. Drafts apply the same contraindication substitute and warning rules as the app. Agent-created sessions stay Draft until the coach confirms them in the app. Each create or update writes a `session_agent_events` row.
+
+Out of scope for MCP: ledger, payments, bookings, Finish, and deletes.
+
+## 9. Open questions for the Product Owner
 
 ### Decisions already made (2026-12-29)
 

@@ -59,7 +59,9 @@ select is_empty(
         'session_slots',
         'participant_slots',
         'planned_sets',
-        'set_logs'
+        'set_logs',
+        'mcp_access_tokens',
+        'session_agent_events'
       )
   $$,
   'anon has no grants on coaching tables'
