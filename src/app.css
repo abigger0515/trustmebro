@@ -317,8 +317,7 @@ label {
 .form-grid,
 .home-grid,
 .master-detail,
-.settings-grid,
-.builder-layout {
+.settings-grid {
 	display: grid;
 	gap: 1rem;
 }
@@ -688,12 +687,49 @@ body.slot-dragging {
 	text-align: left;
 }
 
-.library-pane {
+.slot-collapsed .slot-body {
 	display: none;
 }
 
-.slot-collapsed .slot-body {
-	display: none;
+.picker-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 55;
+	background: rgba(16, 20, 24, 0.45);
+}
+
+.picker-dismiss {
+	position: absolute;
+	inset: 0;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.picker-panel {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	max-height: min(82dvh, 40rem);
+	padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+	background: var(--surface);
+	border-radius: 18px 18px 0 0;
+	box-shadow: var(--shadow);
+}
+
+.picker-list {
+	flex: 1;
+	max-height: none;
+	min-height: 0;
+	overflow: auto;
 }
 
 th,
@@ -792,21 +828,19 @@ tr.invalid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.builder-layout {
-		grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.4fr);
-		align-items: start;
-	}
-
-	.library-pane {
-		display: grid;
-		gap: 0.75rem;
-		position: sticky;
-		top: 1rem;
-	}
-
 	.slot-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
+	}
+
+	.picker-panel {
+		top: 0;
+		left: auto;
+		width: min(28rem, 100%);
+		max-height: none;
+		height: 100%;
+		border-radius: 0;
+		padding: 1.25rem;
 	}
 
 	.master-detail {
