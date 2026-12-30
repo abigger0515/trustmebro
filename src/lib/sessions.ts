@@ -1,4 +1,4 @@
-import type { MovementPattern, MovementRecord } from './movements';
+import type { LoadType, MovementPattern, MovementRecord } from './movements';
 import { MOVEMENT_PATTERNS } from './movements';
 
 export const SESSION_TYPES = ['one_to_one', 'group', 'homework'] as const;
@@ -254,6 +254,52 @@ export function parseOptionalNumber(value: string): number | null {
 
 export function formatOptionalNumber(value: number | null | undefined): string {
 	return value === null || value === undefined ? '' : String(value);
+}
+
+export type SlotPlanSummary = {
+	load: string;
+	reps: string;
+	sets: number;
+	varies: boolean;
+};
+
+function plannedSetKey(set: PlannedSetDraft, loadType: LoadType | null): string {
+	if (loadType === 'band') return `${set.band_label.trim()}|${set.reps.trim()}`;
+	if (loadType === 'time') return `${set.duration_seconds.trim()}|${set.reps.trim()}`;
+	return `${set.load_kg.trim()}|${set.reps.trim()}`;
+}
+
+export function formatPlannedLoad(set: PlannedSetDraft, loadType: LoadType | null): string {
+	if (loadType === 'band') return set.band_label.trim();
+	if (loadType === 'time') {
+		const seconds = set.duration_seconds.trim();
+		return seconds ? `${seconds} s` : '';
+	}
+	if (loadType === 'BW') {
+		const extra = set.load_kg.trim();
+		if (!extra || extra === '0') return 'BW';
+		return `BW+${extra}`;
+	}
+	const kg = set.load_kg.trim();
+	return kg ? `${kg} kg` : '';
+}
+
+export function slotPlanSummary(
+	sets: PlannedSetDraft[],
+	setCount: number,
+	loadType: LoadType | null
+): SlotPlanSummary {
+	const first = sets[0];
+	const varies =
+		first !== undefined &&
+		sets.length > 1 &&
+		sets.some((set) => plannedSetKey(set, loadType) !== plannedSetKey(first, loadType));
+	return {
+		load: first ? formatPlannedLoad(first, loadType) : '',
+		reps: first?.reps.trim() ?? '',
+		sets: setCount || sets.length,
+		varies
+	};
 }
 
 export function reorderSlots(slots: SlotDraft[], from: number, to: number): SlotDraft[] {

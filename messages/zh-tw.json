@@ -284,6 +284,8 @@
 	"session_ai_draft_help": "這份草稿可由代理透過 MCP 填寫。請檢查後再確認。",
 	"session_collapse_slot": "收合細節",
 	"session_expand_slot": "展開細節",
+	"session_slot_varies": "各組不同",
+	"session_slot_warning": "需要處理",
 	"swap_last_used": "上次使用 {date}",
 	"swap_never_used": "尚未使用",
 	"log_view_toggle": "記錄畫面",

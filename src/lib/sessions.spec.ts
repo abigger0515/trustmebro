@@ -9,7 +9,9 @@ import {
 	confirmedSessionsForDay,
 	reorderSlots,
 	resizeSets,
+	slotPlanSummary,
 	suggestedSetCount,
+	type PlannedSetDraft,
 	type SessionRecord
 } from './sessions';
 
@@ -109,5 +111,37 @@ describe('session defaults', () => {
 		expect(patternMatchesSlot('upper_pull', 'upper_pull_vertical')).toBe(true);
 		expect(patternMatchesSlot('core', 'core_mcgill')).toBe(true);
 		expect(patternMatchesSlot('lower_push', 'lower_pull')).toBe(false);
+	});
+});
+
+function plannedSet(partial: Partial<PlannedSetDraft> = {}): PlannedSetDraft {
+	return {
+		set_number: 1,
+		load_kg: '24',
+		band_label: '',
+		duration_seconds: '',
+		reps: '8',
+		...partial
+	};
+}
+
+describe('slot plan summary', () => {
+	it('shows the first set load and reps times set count', () => {
+		expect(slotPlanSummary([plannedSet(), plannedSet({ set_number: 2 })], 3, 'kg')).toEqual({
+			load: '24 kg',
+			reps: '8',
+			sets: 3,
+			varies: false
+		});
+	});
+
+	it('marks the summary when later sets differ', () => {
+		expect(
+			slotPlanSummary(
+				[plannedSet(), plannedSet({ set_number: 2, load_kg: '26', reps: '6' })],
+				3,
+				'kg'
+			).varies
+		).toBe(true);
 	});
 });
