@@ -446,7 +446,8 @@ table {
 
 .slot-card {
 	cursor: grab;
-	touch-action: pan-y;
+	/* pan-y lets the browser claim the gesture, so a long-press lift cannot drag. */
+	touch-action: none;
 }
 
 .slot-card.slot-collapsed {
@@ -507,7 +508,6 @@ table {
 	border: 2px dashed var(--accent);
 	background: color-mix(in srgb, var(--accent) 16%, var(--surface));
 	box-shadow: none;
-	min-height: 8rem;
 }
 
 .slot-lift {

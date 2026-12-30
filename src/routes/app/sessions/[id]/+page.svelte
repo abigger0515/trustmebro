@@ -54,7 +54,7 @@
 		movedBeyond,
 		previewSlotOrder,
 		slotIndexFromPoint,
-		TOUCH_SCROLL_CANCEL_PX
+		touchHoldIntent
 	} from '#lib/slot-dnd.js';
 
 	let draft = $state<SessionDraft | null>(null);
@@ -378,12 +378,36 @@
 		window.removeEventListener('touchcancel', onWindowTouchEnd);
 	}
 
+	function scrollFromTouch(clientY: number) {
+		window.scrollBy(0, lastTouchY - clientY);
+		lastTouchY = clientY;
+	}
+
 	function onWindowTouchMove(event: TouchEvent) {
-		if (!draggedId) return;
-		event.preventDefault();
+		if (!pendingPress && !draggedId) return;
 		const touch = event.touches[0];
-		if (!touch) return;
-		updateLift(touch.clientX, touch.clientY);
+		if (!touch || !pendingPress) return;
+		const intent = touchHoldIntent(
+			Boolean(draggedId),
+			touch.clientX - pendingPress.startX,
+			touch.clientY - pendingPress.startY
+		);
+		if (intent === 'drag') {
+			event.preventDefault();
+			updateLift(touch.clientX, touch.clientY);
+			return;
+		}
+		if (intent === 'scroll' || manualScroll) {
+			if (pressTimer) {
+				clearTimeout(pressTimer);
+				pressTimer = null;
+			}
+			manualScroll = true;
+			event.preventDefault();
+			scrollFromTouch(touch.clientY);
+			return;
+		}
+		event.preventDefault();
 	}
 
 	function onWindowTouchEnd() {
@@ -435,17 +459,23 @@
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		const allowDrag = !isSlotDragControl(event.target);
 		if (!allowDrag && event.pointerType === 'mouse') return;
+		const card = event.currentTarget as HTMLElement;
 		pendingPress = {
 			slotId,
 			pointerId: event.pointerId,
 			startX: event.clientX,
 			startY: event.clientY,
 			pointerType: event.pointerType,
-			card: event.currentTarget as HTMLElement,
+			card,
 			allowDrag
 		};
 		manualScroll = false;
 		lastTouchY = event.clientY;
+		try {
+			card.setPointerCapture(event.pointerId);
+		} catch {
+			// Some browsers reject capture after the pointer is already gone.
+		}
 		window.addEventListener('pointermove', onWindowPointerMove);
 		window.addEventListener('pointerup', onWindowPointerUp);
 		window.addEventListener('pointercancel', onWindowPointerUp);
@@ -472,14 +502,12 @@
 				}
 				return;
 			}
-			if (manualScroll || movedBeyond(dx, dy, TOUCH_SCROLL_CANCEL_PX)) {
+			if (manualScroll || touchHoldIntent(false, dx, dy) === 'scroll') {
 				if (pressTimer) {
 					clearTimeout(pressTimer);
 					pressTimer = null;
 				}
 				manualScroll = true;
-				window.scrollBy(0, lastTouchY - event.clientY);
-				lastTouchY = event.clientY;
 			}
 			return;
 		}
@@ -492,7 +520,6 @@
 		const press = pendingPress;
 		const wasDragging = Boolean(draggedId);
 		const scrolled = manualScroll;
-		if (cancelled && wasDragging) return;
 		finishDrop();
 		if (!cancelled && !wasDragging && press && !scrolled && press.allowDrag) {
 			toggleExpanded(press.slotId);

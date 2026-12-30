@@ -18,6 +18,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
+		"test:drag": "node scripts/check-slot-drag.mjs",
 		"test:db": "supabase test db",
 		"supabase:start": "supabase start",
 		"supabase:stop": "supabase stop",

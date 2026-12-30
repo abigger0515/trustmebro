@@ -40,6 +40,10 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['scripts/check-slot-drag.mjs'],
+		...ts.configs.disableTypeChecked
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

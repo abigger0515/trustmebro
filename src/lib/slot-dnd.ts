@@ -31,6 +31,17 @@ export function movedBeyond(dx: number, dy: number, threshold: number): boolean 
 	return Math.hypot(dx, dy) > threshold;
 }
 
+export function touchHoldIntent(
+	dragging: boolean,
+	dx: number,
+	dy: number,
+	threshold = TOUCH_SCROLL_CANCEL_PX
+): 'drag' | 'scroll' | 'hold' {
+	if (dragging) return 'drag';
+	if (movedBeyond(dx, dy, threshold)) return 'scroll';
+	return 'hold';
+}
+
 export function previewSlotOrder<T>(slots: T[], from: number, to: number): T[] {
 	if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) {
 		return slots;
