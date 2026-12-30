@@ -187,7 +187,7 @@ Phase 1 treats the first successful sign-in as coach onboarding and creates that
 4. Do **not** choose the default SvelteKit preset output directory `.svelte-kit/cloudflare`. This app builds static files to `build`.
 5. `wrangler.toml` records the Pages project name and output directory. Dashboard Git integration is enough; a Cloudflare API token is optional and must not be committed.
 
-SPA routes are handled by `static/_redirects` (`/* /200.html 200`).
+SPA routes use `@sveltejs/adapter-static` with `fallback: 'index.html'`. Cloudflare Pages serves `index.html` for unknown paths when the build has no `404.html`.
 
 ## App behavior in this foundation
 
