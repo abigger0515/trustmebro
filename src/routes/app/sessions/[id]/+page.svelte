@@ -17,6 +17,8 @@
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import type { ClientRecord } from '#lib/clients.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import MovementPickerPanel from '#lib/components/MovementPickerPanel.svelte';
 	import SwapMovementList from '#lib/components/SwapMovementList.svelte';
 	import {
@@ -617,8 +619,13 @@
 </svelte:head>
 
 <section class="stack">
-	<a class="back-link" href={resolve(localizeHref('/app/sessions') as Path)}>
-		{m.sessions_back()}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/sessions') as Path)}
+		aria-label={m.sessions_back()}
+		title={m.sessions_back()}
+	>
+		<Icon name="chevron-left" />
 	</a>
 	{#if loading}
 		<p>{m.loading()}</p>
@@ -766,20 +773,20 @@
 									<p class="muted slot-pattern">{patternLabel(slot.pattern)}</p>
 								</div>
 								{#if expandedSlotId === slot.id}
-									<button type="button" class="secondary" onclick={() => (expandedSlotId = null)}>
-										{m.session_collapse_slot()}
-									</button>
+									<IconButton
+										icon="chevron-up"
+										label={m.session_collapse_slot()}
+										onclick={() => (expandedSlotId = null)}
+									/>
 								{/if}
 							</div>
 							{#if expandedSlotId === slot.id}
 								<div class="row">
-									<button
-										type="button"
-										class="secondary"
+									<IconButton
+										icon="refresh-cw"
+										label={m.session_swap_movement()}
 										onclick={() => (picker = { mode: 'swap', index })}
-									>
-										{m.session_swap_movement()}
-									</button>
+									/>
 									<label>
 										{m.session_sets()}
 										<input
@@ -876,14 +883,13 @@
 										{/if}
 									{/if}
 
-									<button
-										type="button"
-										class="secondary"
+									<IconButton
+										icon="trash-2"
+										label={m.session_remove_slot()}
+										variant="danger"
 										disabled={draft.slots.length <= 1}
 										onclick={() => removeSlot(index)}
-									>
-										{m.session_remove_slot()}
-									</button>
+									/>
 								</div>
 							{/if}
 						{/if}
@@ -908,9 +914,11 @@
 			{/if}
 
 			<div class="row">
-				<button type="button" class="secondary" onclick={() => (picker = { mode: 'add' })}>
-					{m.session_add_slot()}
-				</button>
+				<IconButton
+					icon="plus"
+					label={m.session_add_slot()}
+					onclick={() => (picker = { mode: 'add' })}
+				/>
 				<button type="submit" disabled={busy}>{m.session_save()}</button>
 			</div>
 			{#if autosaved}<p class="ok">{m.session_autosaved()}</p>{/if}

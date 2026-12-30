@@ -9,6 +9,8 @@
 	"sign_in_body": "Phase 1 is coach-only. Sign in with Google to open your workspace.",
 	"sign_in_google": "Sign in with Google",
 	"sign_out": "Sign out",
+	"sign_out_confirm": "Sign out?",
+	"sign_out_confirm_body": "You can sign back in at any time.",
 	"config_missing_title": "Supabase is not configured",
 	"config_missing_body": "Copy .env.example to .env.local and set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_PUBLISHABLE_KEY. See the README for local and hosted setup.",
 	"google_unverified": "Google sign-in needs a Supabase project with the Google provider enabled. Local development can use the stub sign-in below until those credentials exist.",
@@ -300,6 +302,12 @@
 	"settings_load_step": "Load step",
 	"mcp_token_copy": "Copy token",
 	"mcp_token_copied": "Copied",
+	"log_decrease_load": "Decrease load",
+	"log_increase_load": "Increase load",
+	"log_decrease_reps": "Decrease reps",
+	"log_increase_reps": "Increase reps",
+	"log_decrease_seconds": "Decrease seconds",
+	"log_increase_seconds": "Increase seconds",
 	"mcp_token_revoke_confirm": "Revoke this token? You can undo afterwards.",
 	"mcp_token_revoked_toast": "Token revoked."
 }

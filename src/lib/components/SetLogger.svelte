@@ -20,6 +20,7 @@
 	import { patternLabel } from '#lib/pattern-labels.js';
 	import type { LogView } from '#lib/prefs.js';
 	import type { SetLogRecord } from '#lib/set-logs.js';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import SwapMovementList from '#lib/components/SwapMovementList.svelte';
 
 	export type AthleteLogRow = {
@@ -127,14 +128,12 @@
 						</p>
 					{/if}
 				</div>
-				<button
-					type="button"
-					class="secondary"
+				<IconButton
+					icon="refresh-cw"
+					label={m.session_swap_movement()}
 					onclick={() =>
 						(swappingId = swappingId === athlete.participantId ? '' : athlete.participantId)}
-				>
-					{m.session_swap_movement()}
-				</button>
+				/>
 			</div>
 
 			{#if swappingId === athlete.participantId}
@@ -195,6 +194,8 @@
 								<div class="stepper">
 									<button
 										type="button"
+										aria-label={m.log_decrease_seconds()}
+										title={m.log_decrease_seconds()}
 										onclick={() =>
 											onEdit(draft, {
 												duration_seconds: stepNumeric(draft.duration_seconds, -1)
@@ -212,6 +213,8 @@
 									/>
 									<button
 										type="button"
+										aria-label={m.log_increase_seconds()}
+										title={m.log_increase_seconds()}
 										onclick={() =>
 											onEdit(draft, {
 												duration_seconds: stepNumeric(draft.duration_seconds, 1)
@@ -227,6 +230,8 @@
 								<div class="stepper">
 									<button
 										type="button"
+										aria-label={m.log_decrease_load()}
+										title={m.log_decrease_load()}
 										onclick={() =>
 											onEdit(draft, { load_kg: stepNumeric(draft.load_kg, -loadStep) })}
 									>
@@ -243,6 +248,8 @@
 									/>
 									<button
 										type="button"
+										aria-label={m.log_increase_load()}
+										title={m.log_increase_load()}
 										onclick={() => onEdit(draft, { load_kg: stepNumeric(draft.load_kg, loadStep) })}
 									>
 										+
@@ -255,6 +262,8 @@
 							<div class="stepper">
 								<button
 									type="button"
+									aria-label={m.log_decrease_reps()}
+									title={m.log_decrease_reps()}
 									onclick={() => onEdit(draft, { reps: stepNumeric(draft.reps, -1) })}
 								>
 									−
@@ -267,6 +276,8 @@
 								/>
 								<button
 									type="button"
+									aria-label={m.log_increase_reps()}
+									title={m.log_increase_reps()}
 									onclick={() => onEdit(draft, { reps: stepNumeric(draft.reps, 1) })}
 								>
 									+
@@ -301,13 +312,12 @@
 						</div>
 					{/if}
 
-					<button
-						type="button"
-						class="more-link"
+					<IconButton
+						icon="sticky-note"
+						label={m.log_notes()}
+						variant="ghost"
 						onclick={() => (extraOpen = { ...extraOpen, [draft.key]: !extraOpen[draft.key] })}
-					>
-						{m.log_notes()}
-					</button>
+					/>
 					{#if extraOpen[draft.key]}
 						<label>
 							{m.log_notes()}

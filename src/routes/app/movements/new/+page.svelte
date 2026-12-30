@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { createMovement } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import MovementForm from '#lib/components/MovementForm.svelte';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
 	import { emptyMovementDraft } from '#lib/movements.js';
@@ -36,8 +37,13 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="back-link" href={resolve(localizeHref('/app/movements') as Path)}>
-		{m.movements_back()}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/movements') as Path)}
+		aria-label={m.movements_back()}
+		title={m.movements_back()}
+	>
+		<Icon name="chevron-left" />
 	</a>
 	<h2>{m.movement_new_title()}</h2>
 	<MovementForm bind:draft {busy} submitLabel={m.movement_create()} onsubmit={submit} />

@@ -16,6 +16,8 @@
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import { isValidClientName, type ClientRecord } from '#lib/clients.js';
 	import {
 		emptyContraindicationDraft,
@@ -175,8 +177,13 @@
 
 <section class="stack">
 	<section class="card stack">
-		<a class="back-link" href={resolve(localizeHref('/app/clients') as Path)}>
-			{m.clients_back()}
+		<a
+			class="back-link icon-btn"
+			href={resolve(localizeHref('/app/clients') as Path)}
+			aria-label={m.clients_back()}
+			title={m.clients_back()}
+		>
+			<Icon name="chevron-left" />
 		</a>
 		{#if loading}
 			<p>{m.loading()}</p>
@@ -194,18 +201,20 @@
 				<button type="submit" disabled={busy}>{m.client_save()}</button>
 			</form>
 			{#if client.status === 'active'}
-				<button
-					type="button"
-					class="danger"
+				<IconButton
+					icon="archive"
+					label={m.client_archive()}
+					variant="danger"
 					disabled={busy}
 					onclick={() => (confirmArchive = true)}
-				>
-					{m.client_archive()}
-				</button>
+				/>
 			{:else}
-				<button type="button" class="secondary" disabled={busy} onclick={() => setStatus('active')}>
-					{m.client_restore()}
-				</button>
+				<IconButton
+					icon="archive-restore"
+					label={m.client_restore()}
+					disabled={busy}
+					onclick={() => setStatus('active')}
+				/>
 			{/if}
 		{/if}
 	</section>
@@ -270,14 +279,13 @@
 									{/if}
 								</span>
 							</span>
-							<button
-								type="button"
-								class="secondary"
+							<IconButton
+								icon="trash-2"
+								label={m.contraindication_remove()}
+								variant="danger"
 								disabled={busy}
 								onclick={() => removeRule(rule.id)}
-							>
-								{m.contraindication_remove()}
-							</button>
+							/>
 						</li>
 					{/each}
 				</ul>

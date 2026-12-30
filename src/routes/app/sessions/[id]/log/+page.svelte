@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { loadSessionLogSnapshot, listMovements, listSetLogsForClients } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import SetLogger, { type AthleteLogRow } from '#lib/components/SetLogger.svelte';
 	import {
 		actualMovementId,
@@ -330,7 +331,14 @@
 </svelte:head>
 
 <section class="stack log-page">
-	<a class="back-link" href={resolve(localizeHref('/app') as Path)}>{m.log_back_today()}</a>
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app') as Path)}
+		aria-label={m.log_back_today()}
+		title={m.log_back_today()}
+	>
+		<Icon name="chevron-left" />
+	</a>
 
 	{#if loading}
 		<p>{m.loading()}</p>
@@ -355,13 +363,23 @@
 		<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
 			<button
 				type="button"
-				class={{ selected: view === 'focus' }}
+				class={['icon-btn', { selected: view === 'focus' }]}
+				aria-label={m.log_view_focus()}
+				title={m.log_view_focus()}
+				aria-pressed={view === 'focus'}
 				onclick={() => chooseView('focus')}
 			>
-				{m.log_view_focus()}
+				<Icon name="scan" filled={view === 'focus'} />
 			</button>
-			<button type="button" class={{ selected: view === 'all' }} onclick={() => chooseView('all')}>
-				{m.log_view_all()}
+			<button
+				type="button"
+				class={['icon-btn', { selected: view === 'all' }]}
+				aria-label={m.log_view_all()}
+				title={m.log_view_all()}
+				aria-pressed={view === 'all'}
+				onclick={() => chooseView('all')}
+			>
+				<Icon name="list" filled={view === 'all'} />
 			</button>
 		</div>
 

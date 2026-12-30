@@ -11,11 +11,13 @@
 		revokeMcpAccessToken,
 		updateCoach
 	} from '#lib/api.js';
-	import { authState, signOut } from '#lib/auth.svelte.js';
+	import { authState } from '#lib/auth.svelte.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
 	import { COMMON_CURRENCIES, isValidCurrency } from '#lib/currency.js';
-	import { clearLoggingCache, hasUnsyncedLogging } from '#lib/logging-sync.js';
+	import { performCoachSignOut } from '#lib/sign-out.js';
 	import { isValidMcpTokenName, type McpAccessTokenRecord } from '#lib/mcp-tokens.js';
 	import {
 		LOAD_STEPS,
@@ -44,6 +46,7 @@
 	let copied = $state(false);
 	let tokensLoading = $state(true);
 	let revokeId = $state<string | null>(null);
+	let confirmSignOut = $state(false);
 
 	async function loadTokens() {
 		tokensLoading = true;
@@ -151,14 +154,10 @@
 	}
 
 	async function logout() {
-		const userId = authState.user?.id;
-		if (userId && (await hasUnsyncedLogging(userId))) {
-			if (!window.confirm(m.sign_out_unsynced())) return;
+		confirmSignOut = false;
+		if (await performCoachSignOut()) {
+			await goto(resolve(localizeHref('/') as Path));
 		}
-		if (userId) await clearLoggingCache(userId);
-		else await clearLoggingCache();
-		await signOut();
-		await goto(resolve(localizeHref('/') as Path));
 	}
 </script>
 
@@ -197,27 +196,36 @@
 			<p class="muted">{m.language()}</p>
 			<LocaleSwitch />
 			<p class="muted">{m.settings_theme()}</p>
-			<div class="segmented">
+			<div class="segmented" role="group" aria-label={m.settings_theme()}>
 				<button
 					type="button"
-					class={{ selected: theme === 'system' }}
+					class={['icon-btn', { selected: theme === 'system' }]}
+					aria-label={m.settings_theme_system()}
+					title={m.settings_theme_system()}
+					aria-pressed={theme === 'system'}
 					onclick={() => chooseTheme('system')}
 				>
-					{m.settings_theme_system()}
+					<Icon name="monitor" filled={theme === 'system'} />
 				</button>
 				<button
 					type="button"
-					class={{ selected: theme === 'light' }}
+					class={['icon-btn', { selected: theme === 'light' }]}
+					aria-label={m.settings_theme_light()}
+					title={m.settings_theme_light()}
+					aria-pressed={theme === 'light'}
 					onclick={() => chooseTheme('light')}
 				>
-					{m.settings_theme_light()}
+					<Icon name="sun" filled={theme === 'light'} />
 				</button>
 				<button
 					type="button"
-					class={{ selected: theme === 'dark' }}
+					class={['icon-btn', { selected: theme === 'dark' }]}
+					aria-label={m.settings_theme_dark()}
+					title={m.settings_theme_dark()}
+					aria-pressed={theme === 'dark'}
 					onclick={() => chooseTheme('dark')}
 				>
-					{m.settings_theme_dark()}
+					<Icon name="moon" filled={theme === 'dark'} />
 				</button>
 			</div>
 			<p class="muted">{m.settings_load_step()}</p>
@@ -232,7 +240,7 @@
 					</button>
 				{/each}
 			</div>
-			<button type="button" class="secondary" onclick={logout}>{m.sign_out()}</button>
+			<IconButton icon="log-out" label={m.sign_out()} onclick={() => (confirmSignOut = true)} />
 		</section>
 
 		<section class="card stack">
@@ -252,9 +260,11 @@
 			{#if createdToken}
 				<p class="ok">{m.mcp_token_created()}</p>
 				<code class="token-once">{createdToken}</code>
-				<button type="button" class="secondary" onclick={copyToken}>
-					{copied ? m.mcp_token_copied() : m.mcp_token_copy()}
-				</button>
+				<IconButton
+					icon={copied ? 'check' : 'copy'}
+					label={copied ? m.mcp_token_copied() : m.mcp_token_copy()}
+					onclick={copyToken}
+				/>
 			{/if}
 			{#if tokenError}<p class="error">{tokenError}</p>{/if}
 			{#if tokensLoading}
@@ -274,14 +284,13 @@
 								</span>
 							</div>
 							{#if !token.revoked_at}
-								<button
-									type="button"
-									class="danger"
+								<IconButton
+									icon="ban"
+									label={m.mcp_token_revoke()}
+									variant="danger"
 									disabled={tokenBusy}
 									onclick={() => (revokeId = token.id)}
-								>
-									{m.mcp_token_revoke()}
-								</button>
+								/>
 							{/if}
 						</li>
 					{/each}
@@ -306,14 +315,13 @@
 									<td>{formatWhen(token.last_used_at)}</td>
 									<td>
 										{#if !token.revoked_at}
-											<button
-												type="button"
-												class="danger"
+											<IconButton
+												icon="ban"
+												label={m.mcp_token_revoke()}
+												variant="danger"
 												disabled={tokenBusy}
 												onclick={() => (revokeId = token.id)}
-											>
-												{m.mcp_token_revoke()}
-											</button>
+											/>
 										{/if}
 									</td>
 								</tr>
@@ -334,4 +342,13 @@
 	danger
 	onconfirm={revokeToken}
 	oncancel={() => (revokeId = null)}
+/>
+
+<ConfirmDialog
+	open={confirmSignOut}
+	title={m.sign_out_confirm()}
+	body={m.sign_out_confirm_body()}
+	confirmLabel={m.sign_out()}
+	onconfirm={logout}
+	oncancel={() => (confirmSignOut = false)}
 />

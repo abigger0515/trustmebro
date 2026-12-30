@@ -11,6 +11,7 @@
 		loadLastSessionDraftForClients
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { ClientRecord } from '#lib/clients.js';
 	import {
 		DEFAULT_SESSION_MINUTES,
@@ -88,8 +89,13 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="back-link" href={resolve(localizeHref('/app/sessions') as Path)}>
-		{m.sessions_back()}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/sessions') as Path)}
+		aria-label={m.sessions_back()}
+		title={m.sessions_back()}
+	>
+		<Icon name="chevron-left" />
 	</a>
 	<h2>{m.session_new_title()}</h2>
 	{#if loading}

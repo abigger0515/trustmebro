@@ -9,6 +9,8 @@
 	"sign_in_body": "第一階段僅供教練使用。請用 Google 登入以開啟你的工作區。",
 	"sign_in_google": "使用 Google 登入",
 	"sign_out": "登出",
+	"sign_out_confirm": "確定登出？",
+	"sign_out_confirm_body": "之後可以再登入。",
 	"config_missing_title": "尚未設定 Supabase",
 	"config_missing_body": "請將 .env.example 複製為 .env.local，並設定 PUBLIC_SUPABASE_URL 與 PUBLIC_SUPABASE_PUBLISHABLE_KEY。本機與託管環境的步驟見 README。",
 	"google_unverified": "Google 登入需要已啟用 Google 提供者的 Supabase 專案。在取得憑證之前，本機開發可使用下方的測試登入。",
@@ -300,6 +302,12 @@
 	"settings_load_step": "負荷級距",
 	"mcp_token_copy": "複製權杖",
 	"mcp_token_copied": "已複製",
+	"log_decrease_load": "減少負荷",
+	"log_increase_load": "增加負荷",
+	"log_decrease_reps": "減少次數",
+	"log_increase_reps": "增加次數",
+	"log_decrease_seconds": "減少秒數",
+	"log_increase_seconds": "增加秒數",
 	"mcp_token_revoke_confirm": "要撤銷這個權杖嗎？之後可以復原。",
 	"mcp_token_revoked_toast": "已撤銷權杖。"
 }
