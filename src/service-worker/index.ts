@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
 			} catch (error) {
 				const cached = await cache.match(event.request);
 				if (cached) return cached;
-				const fallback = (await cache.match('/200.html')) ?? (await cache.match('/'));
+				const fallback = (await cache.match('/index.html')) ?? (await cache.match('/'));
 				if (fallback) return fallback;
 				throw error;
 			}

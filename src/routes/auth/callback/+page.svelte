@@ -17,18 +17,18 @@
 			return;
 		}
 
+		// The client is created with detectSessionInUrl + PKCE, so it exchanges the
+		// ?code= itself during initialization. Exchanging it again here fails because
+		// the code verifier is already consumed, so only wait for that session.
 		const url = new URL(window.location.href);
-		const code = url.searchParams.get('code');
-		if (code) {
-			const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-			if (exchangeError) {
-				error = m.auth_error();
-				return;
-			}
-		}
+		const providerError =
+			url.searchParams.get('error_description') ?? url.searchParams.get('error');
+		const { data, error: sessionError } = await supabase.auth.getSession();
+		if (sessionError) console.error('Auth callback session error', sessionError);
+		if (providerError) console.error('Auth callback provider error', providerError);
 
 		await initAuth();
-		if (authState.user) {
+		if (data.session || authState.user) {
 			await goto(resolve(localizeHref('/app') as Path));
 			return;
 		}
