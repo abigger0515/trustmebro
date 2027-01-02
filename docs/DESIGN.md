@@ -49,7 +49,7 @@ Light theme uses cool clinical paper, never beige. Dark theme uses near-black `#
 
 - **Today:** date as the strong header (`Sat, Jan 2` / `1月 2 日 週六`). Sessions have no clock time in the data model, so each row shows order, names, type + duration, and a compact Start (play + text). Empty state explains the next step and links to New session.
 - **Sessions / Clients / Movements:** phone lists are hairline rows, not bordered cards. Desktop keeps tables.
-- **Builder:** one-line summary (`1/2 · Group · 60 min · 2 clients`) with an edit icon that expands date/type/minutes. Athlete switcher is compact chips. Start / Confirm is the primary action in a sticky bottom bar on phone. Slot rows stay collapsed until tapped; Add/Swap still open the slide-over.
+- **Builder:** one-line summary (`1/2 · Group · 60 min · 2 clients`) with an edit icon that expands date/type/minutes. Athlete switcher is compact chips. Start / Confirm is the primary action in a sticky bottom bar on phone. Slot rows stay collapsed until tapped. Add slot shows pattern chips plus a search icon; a new slot stays pending until ✓. Swap still opens the slide-over.
 - **Logging:** pattern label is gone. Current load × reps is the large readout; steppers sit under it; Done is the one filled button. Completed sets are dense one-line rows.
 - **Client detail:** name, block/payment placeholder, and next session first; history follows as hairline sections.
 - Cards remain only where a surface groups a form (Settings, sign-in, new client/movement).
@@ -58,7 +58,7 @@ Light theme uses cool clinical paper, never beige. Dark theme uses near-black `#
 
 - Bottom nav: Today / Sessions / Clients / Movements; Settings and Sign out stay in the header
 - Icons for secondary actions; Start session, Done, Save, Confirm, and confirm dialogs keep text
-- Logging Focus / All sets, builder collapse, long-press reorder, and the slide-over picker are unchanged
+- Logging Focus / All sets, builder collapse, long-press reorder, and the swap slide-over are unchanged
 - Light and dark follow the system with a Settings override
 - Phone and desktop stay first-class; zh-TW strings stay in sync with English
 
