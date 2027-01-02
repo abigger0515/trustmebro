@@ -10,16 +10,24 @@
 		deleteContraindication,
 		getClient,
 		listContraindications,
+		listLedgerEntries,
 		listMovements,
 		listClientSessionDates,
+		listPackages,
 		listSetLogsForClients,
 		updateClient
 	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import ClientLedger from '#lib/components/ClientLedger.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
-	import { isValidClientName, type ClientRecord } from '#lib/clients.js';
+	import { isValidClientName, type ClientBilling, type ClientRecord } from '#lib/clients.js';
+	import {
+		summarizeClientLedger,
+		type LedgerEntryRecord,
+		type PackageRecord
+	} from '#lib/ledger.js';
 	import {
 		emptyContraindicationDraft,
 		isValidContraindicationDraft,
@@ -41,7 +49,14 @@
 	let error = $state<string | null>(null);
 	let confirmArchive = $state(false);
 	let nextSession = $state<string | null>(null);
+	let packages = $state<PackageRecord[]>([]);
+	let ledger = $state<LedgerEntryRecord[]>([]);
 	const locale = $derived(getLocale());
+	const ledgerSummary = $derived(
+		client
+			? summarizeClientLedger(client.billing ?? 'billed', packages, ledger)
+			: summarizeClientLedger('billed', [], [])
+	);
 
 	function movementName(id: string | null): string {
 		const movement = movements.find((item) => item.id === id);
@@ -79,16 +94,21 @@
 			client = await getClient(id);
 			displayName = client?.display_name ?? '';
 			if (client) {
-				const [nextRules, nextMovements, nextLogs, dates] = await Promise.all([
-					listContraindications(client.id),
-					listMovements(),
-					listSetLogsForClients([client.id]),
-					listClientSessionDates()
-				]);
+				const [nextRules, nextMovements, nextLogs, dates, nextPackages, nextLedger] =
+					await Promise.all([
+						listContraindications(client.id),
+						listMovements(),
+						listSetLogsForClients([client.id]),
+						listClientSessionDates(),
+						listPackages(client.id),
+						listLedgerEntries(client.id)
+					]);
 				rules = nextRules;
 				movements = nextMovements;
 				logs = nextLogs;
 				nextSession = dates[client.id]?.next ?? null;
+				packages = nextPackages;
+				ledger = nextLedger;
 			}
 		} catch {
 			error = m.error_generic();
@@ -113,6 +133,19 @@
 		error = null;
 		try {
 			client = await updateClient(client.id, { display_name: displayName });
+		} catch {
+			error = m.error_generic();
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function setBilling(billing: ClientBilling) {
+		if (!client) return;
+		busy = true;
+		error = null;
+		try {
+			client = await updateClient(client.id, { billing });
 		} catch {
 			error = m.error_generic();
 		} finally {
@@ -198,14 +231,41 @@
 	{:else}
 		<header class="stack">
 			<h1>{client.display_name}</h1>
-			<p class="meta">{m.clients_block_placeholder()}</p>
 			<p class="meta">{m.clients_next_session()}: {nextSession ?? '—'}</p>
 		</header>
+		<ClientLedger
+			clientId={client.id}
+			summary={ledgerSummary}
+			entries={ledger}
+			currency={authState.coach?.default_currency ?? 'TWD'}
+			onchanged={load}
+		/>
 		<form class="stack" onsubmit={save}>
 			<label>
 				{m.client_name()}
 				<input bind:value={displayName} maxlength="80" />
 			</label>
+			<div>
+				<p class="meta">{m.client_billing()}</p>
+				<div class="segmented" role="group" aria-label={m.client_billing()}>
+					<button
+						type="button"
+						class={{ selected: (client.billing ?? 'billed') === 'billed' }}
+						disabled={busy}
+						onclick={() => setBilling('billed')}
+					>
+						{m.client_billed()}
+					</button>
+					<button
+						type="button"
+						class={{ selected: client.billing === 'non_billed' }}
+						disabled={busy}
+						onclick={() => setBilling('non_billed')}
+					>
+						{m.client_non_billed()}
+					</button>
+				</div>
+			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 			<div class="row">
 				<button type="submit" disabled={busy}>{m.client_save()}</button>

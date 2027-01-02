@@ -1,6 +1,7 @@
 import { getSupabase } from './supabase';
-import type { ClientRecord, CoachRecord } from './clients';
+import type { ClientBilling, ClientRecord, CoachRecord } from './clients';
 import { isValidClientName, normalizeClientName } from './clients';
+import type { LedgerEntryRecord, PackageRecord, PaymentTiming } from './ledger';
 import { isValidCurrency, normalizeCurrency } from './currency';
 import {
 	ensureMovementId,
@@ -71,7 +72,11 @@ export async function getClient(id: string): Promise<ClientRecord | null> {
 	return data;
 }
 
-export async function createClient(coachId: string, displayName: string): Promise<ClientRecord> {
+export async function createClient(
+	coachId: string,
+	displayName: string,
+	billing: ClientBilling = 'billed'
+): Promise<ClientRecord> {
 	if (!isValidClientName(displayName)) {
 		throw new Error('invalid_name');
 	}
@@ -81,7 +86,8 @@ export async function createClient(coachId: string, displayName: string): Promis
 		.insert({
 			coach_id: coachId,
 			display_name: normalizeClientName(displayName),
-			status: 'active'
+			status: 'active',
+			billing
 		})
 		.select('*')
 		.single();
@@ -91,7 +97,7 @@ export async function createClient(coachId: string, displayName: string): Promis
 
 export async function updateClient(
 	id: string,
-	patch: { display_name?: string; status?: 'active' | 'archived' }
+	patch: { display_name?: string; status?: 'active' | 'archived'; billing?: ClientBilling }
 ): Promise<ClientRecord> {
 	if (patch.display_name !== undefined && !isValidClientName(patch.display_name)) {
 		throw new Error('invalid_name');
@@ -906,4 +912,123 @@ export async function applyLoggingOperation(input: {
 	});
 	if (error) throw error;
 	return data as LoggingOperationResult;
+}
+
+export async function listPackages(clientId?: string): Promise<PackageRecord[]> {
+	const supabase = requireClient();
+	let query = supabase.from('packages').select('*').order('block_number');
+	if (clientId) query = query.eq('client_id', clientId);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function listLedgerEntries(clientId?: string): Promise<LedgerEntryRecord[]> {
+	const supabase = requireClient();
+	let query = supabase.from('ledger_entries').select('*').order('created_at').order('id');
+	if (clientId) query = query.eq('client_id', clientId);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function createPackage(input: {
+	client_id: string;
+	capacity: number;
+	payment_timing: PaymentTiming;
+	idempotency_key: string;
+	agreed_price_minor?: number | null;
+	per_session_rate_minor?: number | null;
+	currency?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('create_package', {
+		p_client_id: input.client_id,
+		p_capacity: input.capacity,
+		p_payment_timing: input.payment_timing,
+		p_idempotency_key: input.idempotency_key,
+		p_agreed_price_minor: input.agreed_price_minor ?? null,
+		p_per_session_rate_minor: input.per_session_rate_minor ?? null,
+		p_currency: input.currency ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function recordPayment(input: {
+	client_id: string;
+	package_id: string;
+	idempotency_key: string;
+	paid_on: string;
+	amount_minor?: number | null;
+	sessions?: number | null;
+	method?: string | null;
+	note?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('record_payment', {
+		p_client_id: input.client_id,
+		p_package_id: input.package_id,
+		p_idempotency_key: input.idempotency_key,
+		p_paid_on: input.paid_on,
+		p_amount_minor: input.amount_minor ?? null,
+		p_sessions: input.sessions ?? null,
+		p_method: input.method ?? null,
+		p_note: input.note ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function recordComplimentary(input: {
+	client_id: string;
+	sessions: number;
+	idempotency_key: string;
+	package_id?: string | null;
+	note?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('record_complimentary', {
+		p_client_id: input.client_id,
+		p_sessions: input.sessions,
+		p_idempotency_key: input.idempotency_key,
+		p_package_id: input.package_id ?? null,
+		p_note: input.note ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function reverseLedgerEntry(input: {
+	entry_id: string;
+	reason: string;
+	idempotency_key: string;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('reverse_ledger_entry', {
+		p_entry_id: input.entry_id,
+		p_reason: input.reason,
+		p_idempotency_key: input.idempotency_key
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function consumePackageSession(input: {
+	client_id: string;
+	session_id: string;
+	idempotency_key: string;
+	attendance?: 'attended' | 'absent' | 'cancelled' | 'no_show';
+	attendance_event_id?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('consume_package_session', {
+		p_client_id: input.client_id,
+		p_session_id: input.session_id,
+		p_idempotency_key: input.idempotency_key,
+		p_attendance: input.attendance ?? 'attended',
+		p_attendance_event_id: input.attendance_event_id ?? null
+	});
+	if (error) throw error;
+	return data;
 }

@@ -10,6 +10,7 @@ export function isValidClientName(value: string): boolean {
 }
 
 export type ClientStatus = 'active' | 'archived';
+export type ClientBilling = 'billed' | 'non_billed';
 
 export type ClientRecord = {
 	id: string;
@@ -17,6 +18,7 @@ export type ClientRecord = {
 	profile_id: string | null;
 	display_name: string;
 	status: ClientStatus;
+	billing: ClientBilling;
 	created_at: string;
 	updated_at: string;
 };

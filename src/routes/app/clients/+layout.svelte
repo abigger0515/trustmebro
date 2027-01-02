@@ -4,15 +4,31 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { listClientSessionDates, listClients } from '#lib/api.js';
+	import {
+		listClientSessionDates,
+		listClients,
+		listLedgerEntries,
+		listPackages
+	} from '#lib/api.js';
 	import type { ClientRecord } from '#lib/clients.js';
+	import {
+		clientNeedsAttention,
+		summarizeClientLedger,
+		type ClientLedgerSummary,
+		type LedgerEntryRecord,
+		type PackageRecord
+	} from '#lib/ledger.js';
+	import { clientBadgeLabel, reminderLabel } from '#lib/ledger-labels.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	let clients = $state<ClientRecord[]>([]);
+	let packages = $state<PackageRecord[]>([]);
+	let entries = $state<LedgerEntryRecord[]>([]);
 	let dates = $state<Record<string, { last: string | null; next: string | null }>>({});
 	let includeArchived = $state(false);
+	let dueOnly = $state(false);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	const path = $derived(page.url.pathname.replace(/\/zh-tw(?=\/|$)/, ''));
@@ -20,13 +36,27 @@
 	const selectedId = $derived(page.params.id ?? '');
 	const showingDetail = $derived(!isIndex);
 
+	function summaryFor(client: ClientRecord): ClientLedgerSummary {
+		return summarizeClientLedger(
+			client.billing ?? 'billed',
+			packages.filter((item) => item.client_id === client.id),
+			entries.filter((item) => item.client_id === client.id)
+		);
+	}
+
+	const visibleClients = $derived(
+		dueOnly ? clients.filter((client) => clientNeedsAttention(summaryFor(client))) : clients
+	);
+
 	async function load() {
 		loading = true;
 		error = null;
 		try {
-			[clients, dates] = await Promise.all([
+			[clients, dates, packages, entries] = await Promise.all([
 				listClients(includeArchived),
-				listClientSessionDates()
+				listClientSessionDates(),
+				listPackages(),
+				listLedgerEntries()
 			]);
 		} catch {
 			error = m.error_generic();
@@ -54,20 +84,30 @@
 
 	<div class={['master-detail', { 'show-detail': showingDetail }]}>
 		<section class="pane-list stack">
-			<label class="row compact tap-row">
-				<input type="checkbox" bind:checked={includeArchived} />
-				{m.clients_show_archived()}
-			</label>
+			<div class="row">
+				<div class="segmented" role="group" aria-label={m.clients_filter_due()}>
+					<button type="button" class={{ selected: !dueOnly }} onclick={() => (dueOnly = false)}>
+						{m.clients_filter_all()}
+					</button>
+					<button type="button" class={{ selected: dueOnly }} onclick={() => (dueOnly = true)}>
+						{m.clients_filter_due()}
+					</button>
+				</div>
+				<label class="row compact tap-row">
+					<input type="checkbox" bind:checked={includeArchived} />
+					{m.clients_show_archived()}
+				</label>
+			</div>
 
 			{#if loading}
 				<p>{m.loading()}</p>
 			{:else if error}
 				<p class="error">{error}</p>
-			{:else if clients.length === 0}
+			{:else if visibleClients.length === 0}
 				<section class="empty-panel"><p>{m.clients_empty()}</p></section>
 			{:else}
 				<ul class="list phone-list">
-					{#each clients as client (client.id)}
+					{#each visibleClients as client (client.id)}
 						<li>
 							<a
 								href={resolve(localizeHref(`/app/clients/${client.id}`) as Path)}
@@ -76,7 +116,10 @@
 								<span class="client-status">
 									<strong>{client.display_name}</strong>
 									<span class="meta">
-										{m.clients_block_placeholder()}
+										{clientBadgeLabel(summaryFor(client))}
+										{#if summaryFor(client).reminder}
+											· {reminderLabel(summaryFor(client).reminder)}
+										{/if}
 										· {m.clients_next_session()}: {dates[client.id]?.next ?? '—'}
 									</span>
 								</span>
@@ -95,14 +138,19 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each clients as client (client.id)}
+							{#each visibleClients as client (client.id)}
 								<tr class={{ selected: selectedId === client.id }}>
 									<td>
 										<a href={resolve(localizeHref(`/app/clients/${client.id}`) as Path)}>
 											{client.display_name}
 										</a>
 									</td>
-									<td class="muted">{m.clients_block_placeholder()}</td>
+									<td>
+										{clientBadgeLabel(summaryFor(client))}
+										{#if summaryFor(client).reminder}
+											<span class="muted"> · {reminderLabel(summaryFor(client).reminder)}</span>
+										{/if}
+									</td>
 									<td>{dates[client.id]?.last ?? '—'}</td>
 									<td>{dates[client.id]?.next ?? '—'}</td>
 								</tr>

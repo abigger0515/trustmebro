@@ -46,6 +46,7 @@ export type Database = {
 					profile_id: string | null;
 					display_name: string;
 					status: 'active' | 'archived';
+					billing: 'billed' | 'non_billed';
 					created_at: string;
 					updated_at: string;
 				};
@@ -55,6 +56,7 @@ export type Database = {
 					profile_id?: string | null;
 					display_name: string;
 					status?: 'active' | 'archived';
+					billing?: 'billed' | 'non_billed';
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -64,6 +66,7 @@ export type Database = {
 					profile_id?: string | null;
 					display_name?: string;
 					status?: 'active' | 'archived';
+					billing?: 'billed' | 'non_billed';
 					created_at?: string;
 					updated_at?: string;
 				};
@@ -783,6 +786,144 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			packages: {
+				Row: {
+					id: string;
+					coach_id: string;
+					client_id: string;
+					block_number: number;
+					capacity: number;
+					agreed_price_minor: number;
+					per_session_rate_minor: number | null;
+					currency: string;
+					payment_timing: 'prepaid' | 'postpaid';
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					client_id: string;
+					block_number: number;
+					capacity: number;
+					agreed_price_minor: number;
+					per_session_rate_minor?: number | null;
+					currency: string;
+					payment_timing: 'prepaid' | 'postpaid';
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					client_id?: string;
+					block_number?: number;
+					capacity?: number;
+					agreed_price_minor?: number;
+					per_session_rate_minor?: number | null;
+					currency?: string;
+					payment_timing?: 'prepaid' | 'postpaid';
+					created_at?: string;
+				};
+				Relationships: [];
+			};
+			ledger_entries: {
+				Row: {
+					id: string;
+					coach_id: string;
+					client_id: string;
+					package_id: string | null;
+					kind: 'session_credit' | 'session_consumed' | 'payment' | 'complimentary' | 'reversal';
+					session_delta: number;
+					amount_minor: number;
+					currency: string;
+					session_id: string | null;
+					attendance_event_id: string | null;
+					reversed_entry_id: string | null;
+					reason: string | null;
+					paid_on: string | null;
+					method: string | null;
+					note: string;
+					actor_profile_id: string;
+					idempotency_key: string;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					client_id: string;
+					package_id?: string | null;
+					kind: 'session_credit' | 'session_consumed' | 'payment' | 'complimentary' | 'reversal';
+					session_delta?: number;
+					amount_minor?: number;
+					currency: string;
+					session_id?: string | null;
+					attendance_event_id?: string | null;
+					reversed_entry_id?: string | null;
+					reason?: string | null;
+					paid_on?: string | null;
+					method?: string | null;
+					note?: string;
+					actor_profile_id: string;
+					idempotency_key: string;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					client_id?: string;
+					package_id?: string | null;
+					kind?: 'session_credit' | 'session_consumed' | 'payment' | 'complimentary' | 'reversal';
+					session_delta?: number;
+					amount_minor?: number;
+					currency?: string;
+					session_id?: string | null;
+					attendance_event_id?: string | null;
+					reversed_entry_id?: string | null;
+					reason?: string | null;
+					paid_on?: string | null;
+					method?: string | null;
+					note?: string;
+					actor_profile_id?: string;
+					idempotency_key?: string;
+					created_at?: string;
+				};
+				Relationships: [];
+			};
+			audit_events: {
+				Row: {
+					id: string;
+					coach_id: string;
+					actor_profile_id: string;
+					action: string;
+					entity_type: string;
+					entity_id: string;
+					reason: string | null;
+					payload: Json;
+					created_at: string;
+				};
+				Insert: {
+					id?: string;
+					coach_id: string;
+					actor_profile_id: string;
+					action: string;
+					entity_type: string;
+					entity_id: string;
+					reason?: string | null;
+					payload?: Json;
+					created_at?: string;
+				};
+				Update: {
+					id?: string;
+					coach_id?: string;
+					actor_profile_id?: string;
+					action?: string;
+					entity_type?: string;
+					entity_id?: string;
+					reason?: string | null;
+					payload?: Json;
+					created_at?: string;
+				};
+				Relationships: [];
+			};
 		};
 		Views: Record<string, never>;
 		Functions: {
@@ -821,6 +962,59 @@ export type Database = {
 			restore_mcp_access_token: {
 				Args: { p_id: string };
 				Returns: Database['public']['Tables']['mcp_access_tokens']['Row'];
+			};
+			create_package: {
+				Args: {
+					p_client_id: string;
+					p_capacity: number;
+					p_payment_timing: string;
+					p_idempotency_key: string;
+					p_agreed_price_minor?: number | null;
+					p_per_session_rate_minor?: number | null;
+					p_currency?: string | null;
+				};
+				Returns: Json;
+			};
+			record_payment: {
+				Args: {
+					p_client_id: string;
+					p_package_id: string;
+					p_idempotency_key: string;
+					p_paid_on: string;
+					p_amount_minor?: number | null;
+					p_sessions?: number | null;
+					p_method?: string | null;
+					p_note?: string | null;
+				};
+				Returns: Json;
+			};
+			record_complimentary: {
+				Args: {
+					p_client_id: string;
+					p_sessions: number;
+					p_idempotency_key: string;
+					p_package_id?: string | null;
+					p_note?: string | null;
+				};
+				Returns: Json;
+			};
+			reverse_ledger_entry: {
+				Args: {
+					p_entry_id: string;
+					p_reason: string;
+					p_idempotency_key: string;
+				};
+				Returns: Json;
+			};
+			consume_package_session: {
+				Args: {
+					p_client_id: string;
+					p_session_id: string;
+					p_idempotency_key: string;
+					p_attendance?: string;
+					p_attendance_event_id?: string | null;
+				};
+				Returns: Json;
 			};
 		};
 		Enums: Record<string, never>;
