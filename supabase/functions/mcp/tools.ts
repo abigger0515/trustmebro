@@ -25,9 +25,33 @@ async function coachId(supabase: CoachClient): Promise<string> {
 }
 
 async function loadMovements(supabase: CoachClient): Promise<MovementRecord[]> {
-	const { data, error } = await supabase.from('movements').select('*').order('name_en');
-	if (error) throw error;
-	return (data ?? []) as MovementRecord[];
+	const [
+		{ data: custom, error: customError },
+		{ data: defaults, error: defaultError },
+		{ data: hidden, error: hiddenError }
+	] = await Promise.all([
+		supabase.from('movements').select('*').order('name_en'),
+		supabase.from('default_movements').select('*').order('name_en'),
+		supabase.from('hidden_default_movements').select('default_movement_id')
+	]);
+	if (customError) throw customError;
+	if (defaultError) throw defaultError;
+	if (hiddenError) throw hiddenError;
+	const hiddenIds = new Set((hidden ?? []).map((row) => row.default_movement_id as string));
+	const mappedDefaults = (defaults ?? []).map((row) => ({
+		id: row.id as string,
+		name_en: row.name_en as string,
+		name_zh: (row.name_zh_tw as string) ?? '',
+		pattern: row.pattern as string,
+		aliases: (row.aliases as string[] | null) ?? [],
+		tags: [] as string[],
+		active: !hiddenIds.has(row.id as string),
+		movement_id: row.movement_id as string,
+		load_type: row.load_type as string
+	}));
+	return [...mappedDefaults, ...((custom ?? []) as MovementRecord[])].sort((a, b) =>
+		a.name_en.localeCompare(b.name_en)
+	);
 }
 
 async function previousFourth(supabase: CoachClient, excludeSessionId?: string) {

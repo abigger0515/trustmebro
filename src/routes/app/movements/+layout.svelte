@@ -5,6 +5,7 @@
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { movementLibrary, refreshMovements } from '#lib/movement-library.svelte.js';
 	import { filterMovements, movementLabel, MOVEMENT_PATTERNS } from '#lib/movements.js';
 	import { patternLabel } from '#lib/pattern-labels.js';
@@ -15,6 +16,7 @@
 	let query = $state('');
 	let pattern = $state('');
 	let includeInactive = $state(false);
+	let includeHidden = $state(false);
 	const locale = $derived(getLocale());
 	const path = $derived(page.url.pathname);
 	const isImport = $derived(path.includes('/movements/import'));
@@ -29,9 +31,17 @@
 		filterMovements(movementLibrary.items, {
 			query,
 			pattern,
-			includeInactive
-		})
+			includeInactive,
+			includeHidden
+		}).sort((a, b) => movementLabel(a, locale).localeCompare(movementLabel(b, locale), locale))
 	);
+
+	function statusLabel(movement: (typeof visible)[number]): string {
+		if (movement.hidden) return m.movement_hidden();
+		if (!movement.active) return m.movement_inactive();
+		if (movement.is_default) return m.movement_default();
+		return m.movement_active();
+	}
 </script>
 
 {#if isImport}
@@ -41,11 +51,21 @@
 		<div class="spread page-head">
 			<h1>{m.movements_title()}</h1>
 			<div class="row">
-				<a class="button secondary" href={resolve(localizeHref('/app/movements/import') as Path)}>
-					{m.movements_import()}
+				<a
+					class="icon-btn secondary"
+					href={resolve(localizeHref('/app/movements/import') as Path)}
+					aria-label={m.movements_import()}
+					title={m.movements_import()}
+				>
+					<Icon name="upload" />
 				</a>
-				<a class="button" href={resolve(localizeHref('/app/movements/new') as Path)}>
-					{m.movements_add()}
+				<a
+					class="icon-btn"
+					href={resolve(localizeHref('/app/movements/new') as Path)}
+					aria-label={m.movements_add()}
+					title={m.movements_add()}
+				>
+					<Icon name="plus" />
 				</a>
 			</div>
 		</div>
@@ -74,6 +94,10 @@
 						<input type="checkbox" bind:checked={includeInactive} />
 						{m.movements_show_inactive()}
 					</label>
+					<label class="row compact">
+						<input type="checkbox" bind:checked={includeHidden} />
+						{m.movements_show_hidden()}
+					</label>
 				</div>
 
 				{#if movementLibrary.loading}
@@ -93,8 +117,7 @@
 									<span class="client-status">
 										<strong>{movementLabel(movement, locale)}</strong>
 										<span class="meta">
-											{patternLabel(movement.pattern)} ·
-											{movement.active ? m.movement_active() : m.movement_inactive()}
+											{patternLabel(movement.pattern)} · {statusLabel(movement)}
 										</span>
 									</span>
 								</a>
@@ -109,7 +132,6 @@
 									<th>{m.movement_pattern()}</th>
 									<th>{m.movement_load_type()}</th>
 									<th>{m.movement_equipment()}</th>
-									<th>{m.movement_tags()}</th>
 									<th>{m.movement_status()}</th>
 								</tr>
 							</thead>
@@ -124,8 +146,7 @@
 										<td>{patternLabel(movement.pattern)}</td>
 										<td>{movement.load_type}</td>
 										<td>{movement.equipment}</td>
-										<td>{movement.tags.join(', ')}</td>
-										<td>{movement.active ? m.movement_active() : m.movement_inactive()}</td>
+										<td>{statusLabel(movement)}</td>
 									</tr>
 								{/each}
 							</tbody>

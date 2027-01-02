@@ -398,16 +398,28 @@ label {
 	stroke-width: 2.35;
 }
 
-.icon-btn {
+.icon-btn,
+a.icon-btn {
 	width: var(--tap);
 	min-width: var(--tap);
 	height: var(--tap);
 	padding: 0;
 	border-radius: var(--radius-sm);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-decoration: none;
+}
+
+a.icon-btn {
+	background: var(--accent);
+	color: var(--accent-ink);
 }
 
 .icon-btn.secondary,
-.icon-btn.ghost {
+.icon-btn.ghost,
+a.icon-btn.secondary,
+a.icon-btn.ghost {
 	background: transparent;
 	color: var(--accent);
 	border: 1px solid var(--line);
