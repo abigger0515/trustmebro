@@ -239,7 +239,7 @@ export function movementsForSlot(
 	slotPattern: MovementPattern,
 	showAll: boolean
 ): MovementRecord[] {
-	const active = movements.filter((movement) => movement.active);
+	const active = movements.filter((movement) => movement.active && !movement.hidden);
 	if (showAll) return active;
 	const matched = active.filter((movement) => patternMatchesSlot(slotPattern, movement.pattern));
 	return matched.length > 0 ? matched : active;

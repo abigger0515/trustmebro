@@ -69,7 +69,9 @@ select is_empty(
         'session_agent_events',
         'packages',
         'ledger_entries',
-        'audit_events'
+        'audit_events',
+        'default_movements',
+        'hidden_default_movements'
       )
   $$,
   'anon has no grants on coaching tables'

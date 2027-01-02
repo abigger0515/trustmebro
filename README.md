@@ -204,6 +204,7 @@ SPA routes use `@sveltejs/adapter-static` with `fallback: 'index.html'`. Cloudfl
 - `created_by_kind` records whether the coach or an agent created the session. Agent-created sessions start as drafts.
 - Homework sessions are stored as homework so later Finish work can skip package consumption.
 - New movements get an automatic `movement_id`. The create form asks for a required English name and an optional Traditional Chinese name.
+- Every coach sees the shared default movement library (171 movements). Coaches can hide a default for themselves and later show it again. Defaults cannot be renamed, edited, or deleted. Custom movements stay in the coach catalog.
 - Lists, selectors, and detail views show one name for the current UI language: Traditional Chinese uses `name_zh` and falls back to `name_en` when the Chinese name is empty; English uses `name_en`. Search still matches English, Chinese, and aliases in either language.
 - Movement CSV import previews invalid rows and re-import changes before saving. Rows that include a `movement_id` keep it, so re-import matches on that id and does not create duplicates. Rows without a `movement_id` get a generated id.
 - Screens are responsive: phone layouts keep large tap targets; desktop layouts use wider tables and list-plus-detail panes.
@@ -241,6 +242,13 @@ Example Cursor or Claude Desktop config:
 The agent can list clients, read contraindications and history, search movements, and create or update **draft** sessions. Only the coach can confirm a draft in the app. Revoke the token in Settings to stop access immediately.
 
 MCP tools: `list_clients`, `get_client`, `get_client_history`, `search_movements`, `get_session`, `create_draft_session`, `update_draft_session`.
+
+## Attribution
+
+The default movement library includes names and aliases adapted from:
+
+- [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense)
+- [Open WOD Database](https://github.com/WodWiz/open-wod-db) (`data/`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Credit: Open WOD Database, https://www.wodwiz.com/benchmarks (CC BY 4.0).
 
 ## Workflow
 

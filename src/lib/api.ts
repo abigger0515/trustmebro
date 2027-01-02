@@ -142,8 +142,71 @@ function asMovement(row: MovementRecord): MovementRecord {
 	return {
 		...row,
 		aliases: row.aliases ?? [],
-		tags: row.tags ?? []
+		tags: row.tags ?? [],
+		is_default: Boolean(row.is_default),
+		hidden: Boolean(row.hidden),
+		source: row.source ?? ''
 	};
+}
+
+type DefaultMovementRow = {
+	id: string;
+	movement_id: string;
+	name_en: string;
+	name_zh_tw: string;
+	pattern: MovementRecord['pattern'];
+	equipment: string;
+	load_type: MovementRecord['load_type'];
+	aliases: string[] | null;
+	source: string;
+	created_at: string;
+	updated_at: string;
+};
+
+function asDefaultMovement(row: DefaultMovementRow, hidden: boolean): MovementRecord {
+	return {
+		id: row.id,
+		coach_id: '',
+		movement_id: row.movement_id,
+		name_en: row.name_en,
+		name_zh: row.name_zh_tw,
+		pattern: row.pattern,
+		equipment: row.equipment,
+		laterality: '',
+		load_type: row.load_type,
+		aliases: row.aliases ?? [],
+		tags: [],
+		active: true,
+		notes: '',
+		created_at: row.created_at,
+		updated_at: row.updated_at,
+		is_default: true,
+		hidden,
+		source: row.source
+	};
+}
+
+async function listHiddenDefaultIds(): Promise<Set<string>> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('hidden_default_movements')
+		.select('default_movement_id');
+	if (error) throw error;
+	return new Set((data ?? []).map((row) => row.default_movement_id));
+}
+
+async function listDefaultMovements(): Promise<MovementRecord[]> {
+	const supabase = requireClient();
+	const [{ data, error }, hidden] = await Promise.all([
+		supabase.from('default_movements').select('*').order('name_en'),
+		listHiddenDefaultIds()
+	]);
+	if (error) throw error;
+	return (data ?? []).map((row) => asDefaultMovement(row, hidden.has(row.id)));
+}
+
+function mergeLibrary(custom: MovementRecord[], defaults: MovementRecord[]): MovementRecord[] {
+	return [...defaults, ...custom].sort((a, b) => a.name_en.localeCompare(b.name_en));
 }
 
 function fieldsFromDraft(draft: MovementDraft) {
@@ -172,27 +235,50 @@ function fieldsFromDraft(draft: MovementDraft) {
 
 export async function listMovements(): Promise<MovementRecord[]> {
 	const supabase = requireClient();
-	const { data, error } = await supabase.from('movements').select('*').order('name_en');
+	const [{ data, error }, defaults] = await Promise.all([
+		supabase.from('movements').select('*').order('name_en'),
+		listDefaultMovements()
+	]);
 	if (error) throw error;
-	return (data ?? []).map(asMovement);
+	return mergeLibrary((data ?? []).map(asMovement), defaults);
 }
 
 export async function listSelectableMovements(): Promise<MovementRecord[]> {
-	const supabase = requireClient();
-	const { data, error } = await supabase
-		.from('movements')
-		.select('*')
-		.eq('active', true)
-		.order('name_en');
-	if (error) throw error;
-	return (data ?? []).map(asMovement);
+	const movements = await listMovements();
+	return movements.filter((movement) => movement.active && !movement.hidden);
 }
 
 export async function getMovement(id: string): Promise<MovementRecord | null> {
 	const supabase = requireClient();
 	const { data, error } = await supabase.from('movements').select('*').eq('id', id).maybeSingle();
 	if (error) throw error;
-	return data ? asMovement(data) : null;
+	if (data) return asMovement(data);
+	const [{ data: fallback, error: defaultError }, hidden] = await Promise.all([
+		supabase.from('default_movements').select('*').eq('id', id).maybeSingle(),
+		listHiddenDefaultIds()
+	]);
+	if (defaultError) throw defaultError;
+	return fallback ? asDefaultMovement(fallback, hidden.has(fallback.id)) : null;
+}
+
+export async function hideDefaultMovement(coachId: string, id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase
+		.from('hidden_default_movements')
+		.upsert(
+			{ coach_id: coachId, default_movement_id: id },
+			{ onConflict: 'coach_id,default_movement_id' }
+		);
+	if (error) throw error;
+}
+
+export async function unhideDefaultMovement(id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase
+		.from('hidden_default_movements')
+		.delete()
+		.eq('default_movement_id', id);
+	if (error) throw error;
 }
 
 export async function createMovement(
@@ -799,7 +885,7 @@ export async function loadSessionLogSnapshot(
 		{ data: participantSlots, error: overrideError },
 		{ data: plannedSets, error: setError },
 		{ data: clients, error: clientError },
-		{ data: movements, error: movementError }
+		movements
 	] = await Promise.all([
 		supabase
 			.from('session_participants')
@@ -810,14 +896,13 @@ export async function loadSessionLogSnapshot(
 		supabase.from('participant_slots').select('*').eq('session_id', sessionId),
 		supabase.from('planned_sets').select('*').eq('session_id', sessionId).order('set_number'),
 		supabase.from('clients').select('id, display_name'),
-		supabase.from('movements').select('id, name_en, name_zh, pattern, load_type, active, aliases')
+		listMovements()
 	]);
 	if (participantError) throw participantError;
 	if (slotError) throw slotError;
 	if (overrideError) throw overrideError;
 	if (setError) throw setError;
 	if (clientError) throw clientError;
-	if (movementError) throw movementError;
 
 	const names = new Map((clients ?? []).map((client) => [client.id, client.display_name]));
 	return {
@@ -829,8 +914,13 @@ export async function loadSessionLogSnapshot(
 		slots: slots ?? [],
 		participant_slots: participantSlots ?? [],
 		planned_sets: (plannedSets ?? []).map(asPlannedSet),
-		movements: (movements ?? []).map((movement) => ({
-			...movement,
+		movements: movements.map((movement) => ({
+			id: movement.id,
+			name_en: movement.name_en,
+			name_zh: movement.name_zh,
+			pattern: movement.pattern,
+			load_type: movement.load_type,
+			active: movement.active && !movement.hidden,
 			aliases: movement.aliases ?? []
 		})),
 		cached_at: new Date().toISOString()
