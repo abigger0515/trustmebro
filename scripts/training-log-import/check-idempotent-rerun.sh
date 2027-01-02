@@ -81,4 +81,33 @@ if npx supabase db query --file "$MISSING" --agent=no >/dev/null 2>&1; then
   exit 1
 fi
 
+# A session on an imported date that this importer did not create must abort.
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+insert into public.sessions (
+  id, coach_id, performed_on, session_type, status, plan_state, created_by_kind, duration_minutes, notes
+)
+select
+  '99999999-9999-9999-9999-999999999999',
+  c.coach_id,
+  '2026-01-06',
+  'one_to_one',
+  'finished',
+  'confirmed',
+  'coach',
+  60,
+  'foreign history'
+from public.clients c
+where c.display_name = 'Fixture Athlete';
+
+insert into public.session_participants (coach_id, session_id, client_id)
+select c.coach_id, '99999999-9999-9999-9999-999999999999', c.id
+from public.clients c
+where c.display_name = 'Fixture Athlete';
+SQL
+
+if npx supabase db query --file "$OUT" --agent=no >/dev/null 2>&1; then
+  echo "foreign session on an imported date should have aborted the import" >&2
+  exit 1
+fi
+
 echo "idempotent rerun ok"

@@ -1,0 +1,10 @@
+block · session,date,movement,set,planned_kg,planned_reps,kg,reps,RPE,notes,movement_id,pattern,status,session_no
+2·1,2026-02-02,Pull-up 引體向上 [PU],1,,,,,,BW,PU,upper_pull_vertical,done,1
+2·1,2026-02-02,Band Lat Pulldown 彈力帶滑輪下拉 [BL],1,,,,,,"O (done, no load recorded)",BL,upper_pull_vertical,done,1
+2·1,2026-02-02,Band Lat Pulldown 彈力帶滑輪下拉 [BL],2,,,,8,,Y; keep tall,BL,upper_pull_vertical,done,1
+2·1,2026-02-02,Barbell Bench Press 槓鈴臥推 [BP],1,,,,,7,,BP,upper_push_horizontal,done,1
+2·1,2026-02-02,Barbell Bench Press 槓鈴臥推 [BP],2,40,8,,,,,BP,upper_push_horizontal,PLANNED,1
+2·1,2026-02-02,Barbell Bench Press 槓鈴臥推 [BP],3,,,,,,NO DATA missed,BP,upper_push_horizontal,no data,1
+2·1,2026-02-02,Barbell Bench Press 槓鈴臥推 [BP],4,,,,8,,Only later,BP,upper_push_horizontal,done,1
+2·2,2026-02-03,Band Lat Pulldown 彈力帶滑輪下拉 [BL],1,20,10,Yellow,10,,,BL,upper_pull_vertical,done,2
+2·2,2026-02-03,Band Lat Pulldown 彈力帶滑輪下拉 [BL],2,,,,8,,O,BL,upper_pull_vertical,done,2

@@ -138,6 +138,57 @@ describe('training log import plan', () => {
 		expect(result.skipped.some((row) => row.reason === 'out_of_range')).toBe(true);
 		expect(result.payments.some((payment) => payment.paidOn === '2025-12-01')).toBe(false);
 	});
+
+	it('treats notes, RPE, and planned-only rows with the sheet status rule', () => {
+		const result = buildImportPlan({
+			logCsv: fixture('training-log/Log-status-notes.csv'),
+			paymentsCsv: fixture('training-log/Payments-done-summary.csv'),
+			library,
+			options: { ...baseOptions, from: '2026-02-01', to: '2026-02-28' }
+		});
+		expect(result.completedSets.find((set) => set.line === 2)?.notes).toBe('BW');
+		expect(result.completedSets.find((set) => set.line === 2)?.loadType).toBe('BW');
+		expect(result.completedSets.find((set) => set.line === 5)?.rpe).toBe(7);
+		expect(result.skipped.find((row) => row.line === 6)?.reason).toBe('planned');
+		expect(result.skipped.find((row) => row.line === 7)?.reason).toBe('no_data');
+		expect(result.completedSets).toHaveLength(7);
+	});
+
+	it('reads Y/O band notes before carry-forward and stores band colours', () => {
+		const result = buildImportPlan({
+			logCsv: fixture('training-log/Log-status-notes.csv'),
+			paymentsCsv: fixture('training-log/Payments-done-summary.csv'),
+			library,
+			options: { ...baseOptions, from: '2026-02-01', to: '2026-02-28' }
+		});
+		const orangeNote = result.completedSets.find((set) => set.line === 3);
+		expect(orangeNote?.loadType).toBe('band');
+		expect(orangeNote?.bandLabel).toBe('Orange');
+		const yellowNote = result.completedSets.find((set) => set.line === 4);
+		expect(yellowNote?.loadType).toBe('band');
+		expect(yellowNote?.bandLabel).toBe('Yellow');
+		const laterBand = result.completedSets.find((set) => set.line === 10);
+		expect(laterBand?.loadType).toBe('band');
+		expect(laterBand?.bandLabel).toBe('Orange');
+		expect(
+			result.fixes.some((row) => row.line === 10 && row.reason === 'missing_load_carry_forward')
+		).toBe(false);
+		const ordinary = result.completedSets.find((set) => set.line === 8);
+		expect(ordinary?.notes).toBe('Only later');
+		expect(ordinary?.loadType).not.toBe('band');
+	});
+
+	it('reads a Payments summary labelled sessions done', () => {
+		const result = buildImportPlan({
+			logCsv: fixture('training-log/Log-status-notes.csv'),
+			paymentsCsv: fixture('training-log/Payments-done-summary.csv'),
+			library,
+			options: { ...baseOptions, from: '2026-02-01', to: '2026-02-28' }
+		});
+		expect(result.summary.sessionsConsumed).toBe(2);
+		expect(result.summary.remaining).toBe(6);
+		expect(result.consumedSessions).toBe(2);
+	});
 });
 
 describe('training log SQL generate', () => {
@@ -154,6 +205,9 @@ describe('training log SQL generate', () => {
 		expect(sql).toContain('public.record_complimentary(');
 		expect(sql).toContain('public.consume_package_session(');
 		expect(sql).toContain('ON CONFLICT (id) DO NOTHING');
+		expect(sql).toContain(
+			'already has sessions on imported dates that were not created by this importer'
+		);
 	});
 
 	it('refuses to generate SQL while movements are unmatched', () => {

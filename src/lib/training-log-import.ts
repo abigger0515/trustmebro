@@ -302,6 +302,8 @@ export function buildImportPlan(input: {
 				date,
 				blockSession: cell(raw, logHeaders.block).trim(),
 				movementLabel,
+				plannedKgRaw: cell(raw, logHeaders.plannedKg),
+				plannedRepsRaw: cell(raw, logHeaders.plannedReps),
 				kgRaw,
 				repsRaw,
 				rpeRaw,
@@ -350,6 +352,18 @@ export function buildImportPlan(input: {
 		const rpe = parseNumber(row.rpeRaw);
 		let load = parseLoad(row.kgRaw, row.notes, mapped.load_type, row.override);
 
+		// Band notes such as "O (done, no load recorded)" must win before carry-forward
+		// or the bodyweight default, otherwise those sets become BW or disappear.
+		if (load.kind === 'missing' && notesIndicateBand(row.notes)) {
+			load = {
+				kind: 'band',
+				loadKg: null,
+				bandLabel: bandFromNotes(row.notes) ?? 'band'
+			};
+		} else if (load.kind === 'missing' && notesIndicateBodyweight(row.notes)) {
+			load = { kind: 'BW', loadKg: 0, bandLabel: null };
+		}
+
 		if (load.kind === 'missing' && reps !== null) {
 			const siblings = byDayMovement.get(`${row.date}::${normalizeKey(row.movementLabel)}`) ?? [];
 			const donor = firstLoadedSet(siblings, mapped.load_type);
@@ -361,7 +375,12 @@ export function buildImportPlan(input: {
 					reason: 'missing_load_carry_forward',
 					detail: `reused ${describeLoad(donor)} from the first loaded set of ${mapped.name_en} on ${row.date}`
 				});
-			} else if (!row.notes && !row.override?.bodyweight && row.override?.load_type !== 'band') {
+			} else if (
+				!row.notes &&
+				!row.override?.bodyweight &&
+				row.override?.load_type !== 'band' &&
+				mapped.load_type !== 'band'
+			) {
 				load = { kind: 'BW', loadKg: 0, bandLabel: null };
 				fixes.push({
 					source: 'log',
@@ -369,9 +388,9 @@ export function buildImportPlan(input: {
 					reason: 'bodyweight_default',
 					detail: `treated ${mapped.name_en} set ${row.setRaw || '?'} on ${row.date} as bodyweight`
 				});
-			} else if (notesIndicateBodyweight(row.notes) || row.override?.bodyweight) {
+			} else if (row.override?.bodyweight) {
 				load = { kind: 'BW', loadKg: 0, bandLabel: null };
-			} else if (notesIndicateBand(row.notes) || mapped.load_type === 'band') {
+			} else if (mapped.load_type === 'band') {
 				load = {
 					kind: 'band',
 					loadKg: null,
@@ -389,6 +408,14 @@ export function buildImportPlan(input: {
 
 		if (load.kind === 'missing' && mapped.load_type === 'BW') {
 			load = { kind: 'BW', loadKg: 0, bandLabel: null };
+		}
+
+		if (load.kind === 'missing' && mapped.load_type === 'band') {
+			load = {
+				kind: 'band',
+				loadKg: null,
+				bandLabel: bandFromNotes(row.notes) ?? 'band'
+			};
 		}
 
 		if (reps === null) {
@@ -410,14 +437,15 @@ export function buildImportPlan(input: {
 		}
 
 		if (load.kind === 'missing') {
+			load = { kind: mapped.load_type, loadKg: null, bandLabel: null };
 			questionable.push({
 				source: 'log',
 				line: row.line,
 				reason: 'unparsed_load',
-				detail: `could not parse load "${row.kgRaw}"`
+				detail: `imported ${mapped.name_en} on ${row.date} with no parsed load`
 			});
-			continue;
 		}
+		if (load.kind === 'missing') continue;
 
 		completedSets.push({
 			line: row.line,
@@ -757,6 +785,40 @@ export function generateImportSql(plan: ImportPlan): string {
 	statements.push(`    END IF;`);
 	statements.push(`  END IF;`);
 
+	if (plan.sessions.length > 0) {
+		const importedDates = plan.sessions
+			.map((session) => `${sqlLiteral(session.date)}::date`)
+			.join(', ');
+		const importedIds = plan.sessions
+			.map(
+				(session) => `${sqlLiteral(uuidV5(`session:${email}:${clientName}:${session.date}`))}::uuid`
+			)
+			.join(', ');
+		statements.push(``);
+		statements.push(`  IF EXISTS (`);
+		statements.push(`    SELECT 1`);
+		statements.push(`    FROM public.sessions s`);
+		statements.push(`    JOIN public.session_participants p ON p.session_id = s.id`);
+		statements.push(`    WHERE p.client_id = v_client_id`);
+		statements.push(`      AND s.coach_id = v_coach_id`);
+		statements.push(`      AND s.performed_on IN (${importedDates})`);
+		statements.push(`      AND s.id NOT IN (${importedIds})`);
+		statements.push(`  ) OR EXISTS (`);
+		statements.push(`    SELECT 1`);
+		statements.push(`    FROM public.set_logs l`);
+		statements.push(`    WHERE l.client_id = v_client_id`);
+		statements.push(`      AND l.coach_id = v_coach_id`);
+		statements.push(`      AND l.performed_on IN (${importedDates})`);
+		statements.push(
+			`      AND (l.import_source IS NULL OR l.import_source NOT LIKE 'training-log:%')`
+		);
+		statements.push(`  ) THEN`);
+		statements.push(
+			`    RAISE EXCEPTION 'client % already has sessions on imported dates that were not created by this importer', v_client_name;`
+		);
+		statements.push(`  END IF;`);
+	}
+
 	for (const session of plan.sessions) {
 		const sessionKey = uuidV5(`session:${email}:${clientName}:${session.date}`);
 		const participantKey = uuidV5(`participant:${email}:${clientName}:${session.date}`);
@@ -899,6 +961,8 @@ type ParsedLogRow = {
 	date: string;
 	blockSession: string;
 	movementLabel: string;
+	plannedKgRaw: string;
+	plannedRepsRaw: string;
 	kgRaw: string;
 	repsRaw: string;
 	rpeRaw: string;
@@ -1022,17 +1086,30 @@ function parseNumber(value: string): number | null {
 	return Number(raw);
 }
 
+function fieldPresent(value: string): boolean {
+	const raw = value.trim();
+	return Boolean(raw) && !NO_RESULT.test(raw);
+}
+
+function noteStartsWithNoData(notes: string): boolean {
+	return /^no data\b/i.test(notes.trim());
+}
+
+function hasPlannedValues(row: ParsedLogRow): boolean {
+	return fieldPresent(row.plannedKgRaw) || fieldPresent(row.plannedRepsRaw);
+}
+
 function hasActualResult(row: ParsedLogRow): boolean {
-	if (row.override?.bodyweight)
-		return parseNumber(row.repsRaw) !== null || Boolean(row.kgRaw.trim());
-	const kg = row.kgRaw.trim();
-	const reps = row.repsRaw.trim();
-	if (kg && !NO_RESULT.test(kg)) return true;
-	if (reps && !NO_RESULT.test(reps) && parseNumber(reps) !== null) return true;
-	return false;
+	if (noteStartsWithNoData(row.notes)) return false;
+	if (row.override?.bodyweight) return true;
+	if (fieldPresent(row.kgRaw) || fieldPresent(row.repsRaw) || fieldPresent(row.rpeRaw)) return true;
+	if (hasPlannedValues(row)) return false;
+	return Boolean(row.notes.trim());
 }
 
 function skipReason(row: ParsedLogRow): string {
+	if (noteStartsWithNoData(row.notes)) return 'no_data';
+	if (hasPlannedValues(row)) return 'planned';
 	const status = row.status.trim().toLowerCase();
 	if (status === 'planned' || /^planned$/i.test(row.kgRaw) || /^planned$/i.test(row.repsRaw)) {
 		return 'planned';
@@ -1064,7 +1141,7 @@ function parseLoad(
 		return { kind: 'BW', loadKg: 0, bandLabel: null };
 	}
 	if (isBandLabel(raw) || movementLoad === 'band') {
-		return { kind: 'band', loadKg: null, bandLabel: raw };
+		return { kind: 'band', loadKg: null, bandLabel: bandColour(raw) };
 	}
 	const numeric = parseNumber(raw);
 	if (numeric === null) return { kind: 'missing', loadKg: null, bandLabel: null };
@@ -1103,12 +1180,36 @@ function notesIndicateBodyweight(notes: string): boolean {
 }
 
 function notesIndicateBand(notes: string): boolean {
-	return /\bband\b/i.test(notes) || /彈力帶/.test(notes);
+	return (
+		/\bband\b/i.test(notes) ||
+		/彈力帶/.test(notes) ||
+		bandCodeAtStart(notes) !== null ||
+		/^(yellow|orange|red|green|blue|black)\b/i.test(notes.trim())
+	);
+}
+
+function bandCodeAtStart(notes: string): 'Y' | 'O' | null {
+	const match = notes.trim().match(/^([YO])(?:$|[^A-Za-z])/);
+	if (match?.[1] === 'Y' || match?.[1] === 'O') return match[1];
+	return null;
 }
 
 function bandFromNotes(notes: string): string | null {
-	const match = notes.match(/\b(yellow|orange|red|green|blue|black|Y|O)\b/i);
-	return match ? match[1] : null;
+	const code = bandCodeAtStart(notes);
+	if (code) return bandColour(code);
+	const match = notes.match(/\b(yellow|orange|red|green|blue|black)\b/i);
+	return match ? bandColour(match[1]) : null;
+}
+
+function bandColour(value: string): string {
+	const raw = value.trim();
+	if (/^y$/i.test(raw) || /^yellow$/i.test(raw)) return 'Yellow';
+	if (/^o$/i.test(raw) || /^orange$/i.test(raw)) return 'Orange';
+	if (/^r$/i.test(raw) || /^red$/i.test(raw)) return 'Red';
+	if (/^g$/i.test(raw) || /^green$/i.test(raw)) return 'Green';
+	if (/^b$/i.test(raw) || /^blue$/i.test(raw)) return 'Blue';
+	if (/^black$/i.test(raw)) return 'Black';
+	return raw;
 }
 
 function isBandLabel(value: string): boolean {
@@ -1239,7 +1340,8 @@ function parsePaymentsSummary(headers: string[], rows: string[][]): PaymentsSumm
 		if (/remain|left|balance|剩餘/.test(key) || /remain|剩餘/.test(label))
 			summary.remaining = numeric;
 		if (/grant|purchas|bought|購買|堂數/.test(key)) summary.sessionsGranted = numeric;
-		if (/consum|used|attend|完成|上課/.test(key)) summary.sessionsConsumed = numeric;
+		if (/consum|used|attend|完成|上課|done/.test(key) || /done/.test(label))
+			summary.sessionsConsumed = numeric;
 		if (/amount|total|金額|收入/.test(key) && !/rate/.test(key)) summary.amountTotal = numeric;
 	};
 
