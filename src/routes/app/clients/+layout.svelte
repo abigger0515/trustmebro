@@ -64,7 +64,7 @@
 			{:else if error}
 				<p class="error">{error}</p>
 			{:else if clients.length === 0}
-				<section class="card"><p>{m.clients_empty()}</p></section>
+				<section class="card empty-state"><p>{m.clients_empty()}</p></section>
 			{:else}
 				<ul class="list phone-list">
 					{#each clients as client (client.id)}

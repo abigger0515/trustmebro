@@ -7,6 +7,10 @@ export function applyTheme(pref: ThemePref = readThemePref()) {
 	const theme = resolvedTheme(pref, systemDark);
 	document.documentElement.dataset.theme = theme;
 	document.documentElement.style.colorScheme = theme;
+	const themeColor = document.querySelector('meta[name="theme-color"]');
+	if (themeColor) {
+		themeColor.setAttribute('content', theme === 'dark' ? '#12191c' : '#0e6678');
+	}
 }
 
 export function setThemePref(pref: ThemePref) {

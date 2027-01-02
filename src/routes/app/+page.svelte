@@ -105,7 +105,7 @@
 	{:else if error}
 		<p class="error">{error}</p>
 	{:else if sessions.length === 0}
-		<section class="card"><p>{m.sessions_today_empty()}</p></section>
+		<section class="card empty-state"><p>{m.sessions_today_empty()}</p></section>
 	{:else}
 		{#if offline}<p class="warn">{m.log_offline_cached()}</p>{/if}
 		{#each sessions as session (session.id)}

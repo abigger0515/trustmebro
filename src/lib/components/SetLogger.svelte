@@ -98,7 +98,7 @@
 	}
 </script>
 
-<section class="card stack logger">
+<section class="stack logger">
 	<div>
 		<p class="muted">{patternLabel(pattern)}</p>
 		<h2>{slotMovement ? movementLabel(slotMovement, locale) : m.session_movement()}</h2>
