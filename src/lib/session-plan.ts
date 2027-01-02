@@ -6,6 +6,7 @@ import {
 import type { MovementRecord } from './movements';
 import { latestResultForClient, plannedSetsFromResult, type SetLogRecord } from './set-logs';
 import {
+	defaultMovementForPattern,
 	effectiveMovementId,
 	resizeSets,
 	suggestedSetCount,
@@ -106,4 +107,24 @@ export function participantLastResult(
 	const movementId = effectiveMovementId(slot.movement_id, participant.movement_id);
 	if (!movementId) return null;
 	return latestResultForClient(logs, participant.client_id, movementId);
+}
+
+export function prefillDefaultSlotMovements(options: {
+	slots: SlotDraft[];
+	movements: MovementRecord[];
+	rulesByClient: Record<string, ContraindicationRecord[]>;
+	logs: SetLogRecord[];
+}): SlotDraft[] {
+	const { slots, movements, rulesByClient, logs } = options;
+	return slots.map((slot) => {
+		const movement = defaultMovementForPattern(slot.pattern, movements);
+		if (!movement) return slot;
+		return applySlotMovement({
+			slot,
+			movement,
+			movements,
+			rulesByClient,
+			logs
+		});
+	});
 }

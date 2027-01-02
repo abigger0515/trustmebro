@@ -62,17 +62,16 @@
 		busy = true;
 		error = null;
 		try {
+			const previous = startMode === 'copy' ? await loadLastSessionDraftForClients(selected) : null;
 			const session = await createPlannedSession(authState.coach.id, {
 				performed_on: performedOn,
 				session_type: sessionType,
 				duration_minutes: durationMinutes,
-				participant_ids: selected
+				participant_ids: selected,
+				prefillDefaults: startMode === 'blank' || (startMode === 'copy' && !previous)
 			});
-			if (startMode === 'copy') {
-				const previous = await loadLastSessionDraftForClients(selected, session.id);
-				if (previous) {
-					await applyCopiedSessionPlan(authState.coach.id, session.id, selected, previous);
-				}
+			if (startMode === 'copy' && previous) {
+				await applyCopiedSessionPlan(authState.coach.id, session.id, selected, previous);
 			}
 			const suffix = startMode === 'ai' ? '?ai=1' : '';
 			await goto(resolve(localizeHref(`/app/sessions/${session.id}${suffix}`) as Path));
@@ -145,27 +144,32 @@
 			</fieldset>
 			<div class="stack">
 				<p class="muted">{m.session_start_from()}</p>
-				<button
-					type="button"
-					class={startMode === 'copy' ? '' : 'secondary'}
-					onclick={() => (startMode = 'copy')}
-				>
-					{m.session_start_copy()}
-				</button>
-				<button
-					type="button"
-					class={startMode === 'ai' ? '' : 'secondary'}
-					onclick={() => (startMode = 'ai')}
-				>
-					{m.session_start_ai()}
-				</button>
-				<button
-					type="button"
-					class={startMode === 'blank' ? '' : 'secondary'}
-					onclick={() => (startMode = 'blank')}
-				>
-					{m.session_start_blank()}
-				</button>
+				<div class="segmented stretch" role="group" aria-label={m.session_start_from()}>
+					<button
+						type="button"
+						class={{ selected: startMode === 'copy' }}
+						aria-pressed={startMode === 'copy'}
+						onclick={() => (startMode = 'copy')}
+					>
+						{m.session_start_copy()}
+					</button>
+					<button
+						type="button"
+						class={{ selected: startMode === 'ai' }}
+						aria-pressed={startMode === 'ai'}
+						onclick={() => (startMode = 'ai')}
+					>
+						{m.session_start_ai()}
+					</button>
+					<button
+						type="button"
+						class={{ selected: startMode === 'blank' }}
+						aria-pressed={startMode === 'blank'}
+						onclick={() => (startMode = 'blank')}
+					>
+						{m.session_start_blank()}
+					</button>
+				</div>
 			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 			<button type="submit" disabled={busy}>{m.session_create()}</button>

@@ -850,7 +850,7 @@
 										</select>
 									</label>
 
-									{#if slotParticipant(slot) && slot.movement_id}
+									{#if slotParticipant(slot) && slotEffectiveMovement(slot)}
 										{#if slotLastResult(slot)}
 											<p class="ok">{lastResultLabel(slot)}</p>
 										{:else}

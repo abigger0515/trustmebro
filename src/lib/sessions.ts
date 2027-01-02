@@ -245,6 +245,52 @@ export function movementsForSlot(
 	return matched.length > 0 ? matched : active;
 }
 
+/** Shared default-library `movement_id` values for Blank session slots. */
+export const CLASSIC_DEFAULT_MOVEMENT_IDS: Partial<Record<MovementPattern, string>> = {
+	lower_push: 'def_barbell_back_squat',
+	lower_pull: 'def_conventional_deadlift',
+	upper_push: 'def_barbell_bench_press',
+	upper_push_horizontal: 'def_barbell_bench_press',
+	upper_push_vertical: 'def_barbell_overhead_press',
+	upper_pull: 'def_dumbbell_row',
+	upper_pull_horizontal: 'def_dumbbell_row',
+	upper_pull_vertical: 'def_pull_up',
+	core: 'def_plank',
+	carry: 'def_farmer_s_walk',
+	power: 'def_kettlebell_swing',
+	wl: 'def_power_clean'
+};
+
+function visibleMovementsForPattern(
+	movements: MovementRecord[],
+	pattern: MovementPattern
+): MovementRecord[] {
+	return movements
+		.filter(
+			(movement) =>
+				movement.active && !movement.hidden && patternMatchesSlot(pattern, movement.pattern)
+		)
+		.sort((a, b) => a.name_en.localeCompare(b.name_en));
+}
+
+export function defaultMovementForPattern(
+	pattern: MovementPattern,
+	movements: MovementRecord[]
+): MovementRecord | null {
+	const classicId = CLASSIC_DEFAULT_MOVEMENT_IDS[pattern];
+	if (classicId) {
+		const classic = movements.find(
+			(movement) =>
+				movement.is_default &&
+				movement.movement_id === classicId &&
+				movement.active &&
+				!movement.hidden
+		);
+		if (classic) return classic;
+	}
+	return visibleMovementsForPattern(movements, pattern)[0] ?? null;
+}
+
 export function parseOptionalNumber(value: string): number | null {
 	const trimmed = value.trim();
 	if (!trimmed) return null;

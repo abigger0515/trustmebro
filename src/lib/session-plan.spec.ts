@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContraindicationRecord } from './contraindications';
 import type { MovementRecord } from './movements';
-import { applySlotMovement } from './session-plan';
+import { applySlotMovement, prefillDefaultSlotMovements } from './session-plan';
 import { defaultSlots } from './sessions';
 import type { SetLogRecord } from './set-logs';
 
@@ -157,5 +157,58 @@ describe('session plan movement selection', () => {
 		expect(next.set_count).toBe(1);
 		expect(next.participants[0]?.contraindication_decision).toBe('none');
 		expect(next.participants[0]?.movement_id).toBeNull();
+	});
+
+	it('prefills blank slots with classic defaults and keeps them swappable', () => {
+		const classicSquat = movement({
+			id: 'def-squat',
+			movement_id: 'def_barbell_back_squat',
+			name_en: 'Barbell Back Squat',
+			pattern: 'lower_push',
+			is_default: true
+		});
+		const classicBench = movement({
+			id: 'def-bench',
+			movement_id: 'def_barbell_bench_press',
+			name_en: 'Barbell Bench Press',
+			pattern: 'upper_push_horizontal',
+			is_default: true
+		});
+		const classicDeadlift = movement({
+			id: 'def-dl',
+			movement_id: 'def_conventional_deadlift',
+			name_en: 'Conventional Deadlift',
+			pattern: 'lower_pull',
+			is_default: true
+		});
+		const classicRow = movement({
+			id: 'def-row',
+			movement_id: 'def_dumbbell_row',
+			name_en: 'Dumbbell Row',
+			pattern: 'upper_pull_horizontal',
+			is_default: true
+		});
+		const classicPlank = movement({
+			id: 'def-plank',
+			movement_id: 'def_plank',
+			name_en: 'Plank',
+			pattern: 'core',
+			is_default: true
+		});
+		const slots = prefillDefaultSlotMovements({
+			slots: defaultSlots(null, ['client-a']),
+			movements: [classicSquat, classicBench, classicDeadlift, classicRow, classicPlank],
+			rulesByClient: {},
+			logs: []
+		});
+		expect(slots.map((slot) => slot.movement_id)).toEqual([
+			'def-squat',
+			'def-bench',
+			'def-dl',
+			'def-row',
+			'def-plank'
+		]);
+		expect(slots[2]?.set_count).toBe(1);
+		expect(slots.every((slot) => slot.movement_id !== null)).toBe(true);
 	});
 });

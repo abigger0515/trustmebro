@@ -762,6 +762,14 @@ body.slot-dragging {
 	width: fit-content;
 }
 
+.segmented.stretch {
+	width: 100%;
+}
+
+.segmented.stretch button {
+	flex: 1;
+}
+
 .chip,
 .segmented button {
 	min-height: var(--tap);
