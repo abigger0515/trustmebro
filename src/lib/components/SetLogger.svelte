@@ -114,9 +114,11 @@
 			<div class="spread">
 				<div>
 					<h3>{athlete.athleteName}</h3>
-					<p class="muted">
-						{athlete.movement ? movementLabel(athlete.movement, locale) : m.session_movement()}
-					</p>
+					{#if athlete.movement && (!slotMovement || athlete.movement.id !== slotMovement.id)}
+						<p class="meta">
+							{movementLabel(athlete.movement, locale)}
+						</p>
+					{/if}
 					{#if athlete.plannedMovement && athlete.movement && athlete.plannedMovement.id !== athlete.movement.id}
 						<p class="muted">
 							{m.log_swapped({

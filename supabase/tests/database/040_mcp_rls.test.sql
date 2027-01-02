@@ -33,8 +33,8 @@ insert into public.coaches (id, profile_id, display_name, default_currency) valu
   ('bbbbbbbb-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Coach B', 'USD');
 
 insert into public.clients (id, coach_id, display_name, status) values
-  ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Athlete A', 'active'),
-  ('bbbbbbbb-1111-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Athlete B', 'active');
+  ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Athlete #1', 'active'),
+  ('bbbbbbbb-1111-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Athlete #2', 'active');
 
 insert into public.mcp_access_tokens (id, coach_id, name, token_prefix, token_hash) values
   (
@@ -131,12 +131,12 @@ select set_config(
 
 select results_eq(
   $$ select display_name from public.clients order by display_name $$,
-  $$ values ('Athlete A') $$,
+  $$ values ('Athlete #1') $$,
   'an MCP request as coach A reads only coach A clients'
 );
 
 select is_empty(
-  $$ select id from public.clients where display_name = 'Athlete B' $$,
+  $$ select id from public.clients where display_name = 'Athlete #2' $$,
   'an MCP request as coach A cannot read coach B clients'
 );
 

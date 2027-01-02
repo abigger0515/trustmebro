@@ -366,30 +366,32 @@
 					<p class="meta">{sessionState.snapshot.session.performed_on}</p>
 				</div>
 			</div>
-			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
 		</div>
 
-		<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
-			<button
-				type="button"
-				class={['icon-btn', { selected: view === 'focus' }]}
-				aria-label={m.log_view_focus()}
-				title={m.log_view_focus()}
-				aria-pressed={view === 'focus'}
-				onclick={() => chooseView('focus')}
-			>
-				<Icon name="scan" filled={view === 'focus'} />
-			</button>
-			<button
-				type="button"
-				class={['icon-btn', { selected: view === 'all' }]}
-				aria-label={m.log_view_all()}
-				title={m.log_view_all()}
-				aria-pressed={view === 'all'}
-				onclick={() => chooseView('all')}
-			>
-				<Icon name="list" filled={view === 'all'} />
-			</button>
+		<div class="log-tools">
+			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
+			<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
+				<button
+					type="button"
+					class={['icon-btn', { selected: view === 'focus' }]}
+					aria-label={m.log_view_focus()}
+					title={m.log_view_focus()}
+					aria-pressed={view === 'focus'}
+					onclick={() => chooseView('focus')}
+				>
+					<Icon name="scan" filled={view === 'focus'} />
+				</button>
+				<button
+					type="button"
+					class={['icon-btn', { selected: view === 'all' }]}
+					aria-label={m.log_view_all()}
+					title={m.log_view_all()}
+					aria-pressed={view === 'all'}
+					onclick={() => chooseView('all')}
+				>
+					<Icon name="list" filled={view === 'all'} />
+				</button>
+			</div>
 		</div>
 
 		<div class="slot-switch">

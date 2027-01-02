@@ -41,7 +41,7 @@ function snapshot(): SessionLogSnapshot {
 				session_id: 'session-1',
 				client_id: 'client-a',
 				created_at: '2026-12-30T00:00:00Z',
-				display_name: 'Athlete A'
+				display_name: 'Athlete #1'
 			},
 			{
 				id: 'part-b',
@@ -49,7 +49,7 @@ function snapshot(): SessionLogSnapshot {
 				session_id: 'session-1',
 				client_id: 'client-b',
 				created_at: '2026-12-30T00:00:00Z',
-				display_name: 'Athlete B'
+				display_name: 'Athlete #2'
 			}
 		],
 		slots: [

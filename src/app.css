@@ -944,12 +944,20 @@ body.slot-dragging {
 	font-weight: 700;
 }
 
+.log-tools {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
 .sync-pill {
 	margin: 0;
 	width: fit-content;
-	padding: 0.45rem 0.8rem;
+	padding: 0.2rem 0.55rem;
 	border-radius: 999px;
 	background: var(--accent-soft);
+	font-size: var(--text-sm);
 	font-weight: 700;
 }
 

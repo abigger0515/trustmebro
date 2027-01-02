@@ -110,8 +110,8 @@ begin
   end if;
 
   insert into public.clients (id, coach_id, display_name, status) values
-    ('11111111-aaaa-0000-0000-000000000001', coach, 'Athlete One', 'active'),
-    ('11111111-aaaa-0000-0000-000000000002', coach, 'Athlete Two', 'active')
+    ('11111111-aaaa-0000-0000-000000000001', coach, 'Athlete #1', 'active'),
+    ('11111111-aaaa-0000-0000-000000000002', coach, 'Athlete #2', 'active')
   on conflict (id) do nothing;
 
   insert into public.movements (
