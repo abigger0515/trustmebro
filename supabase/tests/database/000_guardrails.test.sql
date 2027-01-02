@@ -66,7 +66,9 @@ select is_empty(
         'set_draft_conflicts',
         'sync_operations',
         'mcp_access_tokens',
-        'session_agent_events'
+        'session_agent_events',
+        'default_movements',
+        'hidden_default_movements'
       )
   $$,
   'anon has no grants on coaching tables'

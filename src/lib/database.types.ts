@@ -192,6 +192,105 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			default_movements: {
+				Row: {
+					id: string;
+					movement_id: string;
+					name_en: string;
+					name_zh_tw: string;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment: string;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					aliases: string[];
+					source: string;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: {
+					id: string;
+					movement_id: string;
+					name_en: string;
+					name_zh_tw?: string;
+					pattern:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment?: string;
+					load_type: 'kg' | 'BW' | 'band' | 'time';
+					aliases?: string[];
+					source?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Update: {
+					id?: string;
+					movement_id?: string;
+					name_en?: string;
+					name_zh_tw?: string;
+					pattern?:
+						| 'lower_push'
+						| 'upper_push'
+						| 'upper_push_horizontal'
+						| 'upper_push_vertical'
+						| 'lower_pull'
+						| 'upper_pull'
+						| 'upper_pull_horizontal'
+						| 'upper_pull_vertical'
+						| 'power'
+						| 'carry'
+						| 'core'
+						| 'core_mcgill'
+						| 'wl';
+					equipment?: string;
+					load_type?: 'kg' | 'BW' | 'band' | 'time';
+					aliases?: string[];
+					source?: string;
+					created_at?: string;
+					updated_at?: string;
+				};
+				Relationships: [];
+			};
+			hidden_default_movements: {
+				Row: {
+					coach_id: string;
+					default_movement_id: string;
+					created_at: string;
+				};
+				Insert: {
+					coach_id: string;
+					default_movement_id: string;
+					created_at?: string;
+				};
+				Update: {
+					coach_id?: string;
+					default_movement_id?: string;
+					created_at?: string;
+				};
+				Relationships: [];
+			};
 			participant_slots: {
 				Row: {
 					id: string;

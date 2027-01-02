@@ -7,6 +7,7 @@
 		type MovementPattern,
 		type MovementRecord
 	} from '#lib/movements.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { patternLabel } from '#lib/pattern-labels.js';
 	import type { SetLogRecord } from '#lib/set-logs.js';
 	import { swapCandidates } from '#lib/swap.js';
@@ -50,8 +51,10 @@
 			}).filter((row) => matchesMovementQuery(row.movement, query));
 		}
 		return movements
-			.filter((movement) => movement.active && matchesMovementQuery(movement, query))
-			.sort((a, b) => a.name_en.localeCompare(b.name_en))
+			.filter(
+				(movement) => movement.active && !movement.hidden && matchesMovementQuery(movement, query)
+			)
+			.sort((a, b) => movementLabel(a, locale).localeCompare(movementLabel(b, locale), locale))
 			.map((movement) => ({
 				movement,
 				lastUsedByClient: {}
@@ -99,19 +102,25 @@
 		>
 			<div class="spread">
 				<h2 id="picker-title">{title}</h2>
-				<button type="button" class="secondary" onclick={onclose}>{m.dialog_cancel()}</button>
+				<button
+					type="button"
+					class="icon-btn ghost"
+					aria-label={m.dialog_close()}
+					title={m.dialog_close()}
+					onclick={onclose}
+				>
+					<Icon name="x" />
+				</button>
 			</div>
 			{#if mode === 'swap' && pattern}
 				<p class="muted">{patternLabel(pattern)}</p>
 			{/if}
-			<label>
-				{m.movements_search()}
-				<input
-					bind:value={query}
-					placeholder={m.movements_search_placeholder()}
-					autocomplete="off"
-				/>
-			</label>
+			<input
+				bind:value={query}
+				placeholder={m.movements_search_placeholder()}
+				aria-label={m.movements_search()}
+				autocomplete="off"
+			/>
 			<div class="swap-list picker-list">
 				{#each rows as row (row.movement.id)}
 					<button type="button" onclick={() => onpick(row.movement.id)}>

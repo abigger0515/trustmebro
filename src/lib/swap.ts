@@ -29,7 +29,7 @@ export function swapCandidates(options: {
 	const { movements, pattern, clientIds, logs, includeId } = options;
 	const pool = movements.filter(
 		(movement) =>
-			(movement.active || movement.id === includeId) &&
+			((movement.active && !movement.hidden) || movement.id === includeId) &&
 			(patternMatchesSlot(pattern, movement.pattern) || movement.id === includeId)
 	);
 	const candidates = pool.map((movement) => {

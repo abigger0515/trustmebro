@@ -1,0 +1,172 @@
+name_en,name_zh_tw,pattern,equipment,aliases,source
+Barbell Back Squat,槓鈴背蹲,lower_push,Barbell,barbell squat; Back Squat; High Bar Squat; Low Bar Squat; Low Back Squat; 槓鈴高槓深蹲; 槓鈴低槓深蹲; 高槓; 低槓,free-exercise-db:Barbell_Squat
+Barbell Half Squat,槓鈴半蹲,lower_push,Barbell,,kaiwei-curated
+Barbell Box Squat,槓鈴箱上蹲,lower_push,Barbell,Box Squat,free-exercise-db:Box_Squat
+Barbell Front Squat,槓鈴前蹲,lower_push,Barbell,Front Squat; Front Barbell Squat,free-exercise-db:Front_Barbell_Squat
+Zercher Squat,Zercher 深蹲,lower_push,Barbell,Zercher Squats,free-exercise-db:Zercher_Squats
+Barbell Overhead Squat,槓鈴過頭蹲,lower_push,Barbell,Overhead Squat,free-exercise-db:Overhead_Squat
+Barbell Tempo Squat,槓鈴節奏深蹲,lower_push,Barbell,Tempo squat,kaiwei-curated
+Goblet Squat,高腳杯深蹲,lower_push,Dumbbell,,free-exercise-db:Goblet_Squat
+Split Squat,分腿蹲,lower_push,Dumbbell,Split Squat with Dumbbells,free-exercise-db:Split_Squat_with_Dumbbells
+Goblet Split Squat,高腳杯分腿蹲,lower_push,Dumbbell,,kaiwei-curated
+Bulgarian Split Squat,保加利亞分腿蹲,lower_push,Dumbbell,Bul Split Squat; Bul Squat,open-wod-db:bulgarian-split-squat
+Side Squat,側蹲,lower_push,Dumbbell,,kaiwei-curated
+Barbell Bench Press,槓鈴臥推,upper_push_horizontal,Barbell,Bench Press; Barbell Bench Press - Medium Grip,free-exercise-db:Barbell_Bench_Press_-_Medium_Grip
+Close Grip Bench Press,窄握臥推,upper_push_horizontal,Barbell,Close-Grip Barbell Bench Press,free-exercise-db:Close-Grip_Barbell_Bench_Press
+Barbell Floor Press,地板臥推,upper_push_horizontal,Barbell,Floor press,free-exercise-db:Floor_Press
+Dumbbell Bench Press,啞鈴臥推,upper_push_horizontal,Dumbbell,DB Bench,free-exercise-db:Dumbbell_Bench_Press
+Push-up,伏地挺身,upper_push_horizontal,Bodyweight,Pushups,free-exercise-db:Pushups
+Incline Push-up,上斜伏地挺身,upper_push_horizontal,Bodyweight,,free-exercise-db:Incline_Push-Up
+Elevated Assisted One-arm Push-up,輔助單手伏地挺身,upper_push_horizontal,Bodyweight,,kaiwei-curated
+Push-down Hold,下壓支撐,upper_push_horizontal,Bodyweight,,kaiwei-curated
+Band Rotational Push,彈力帶旋轉推,upper_push_horizontal,Band,band rotate push,kaiwei-curated
+Dip,雙槓撐體,upper_push_vertical,Bodyweight,Parallel Bar Dip,free-exercise-db:Parallel_Bar_Dip
+Barbell Overhead Press,槓鈴肩推,upper_push_vertical,Barbell,Barbell Press; Standing Military Press,free-exercise-db:Standing_Military_Press
+Behind-the-neck Press,頸後推,upper_push_vertical,Barbell,Standing Barbell Press Behind Neck,free-exercise-db:Standing_Barbell_Press_Behind_Neck
+Dumbbell Shoulder Press,啞鈴肩推,upper_push_vertical,Dumbbell,DB press,free-exercise-db:Dumbbell_Shoulder_Press
+Single-arm Dumbbell Press,單手啞鈴肩推,upper_push_vertical,Dumbbell,DB press (one side); One Side DB Press; Single-side DB; Dumbbell One-Arm Shoulder Press,free-exercise-db:Dumbbell_One-Arm_Shoulder_Press
+Dumbbell Press + Hip,啞鈴肩推+髖,upper_push_vertical,Dumbbell,,kaiwei-curated
+Barbell Row,槓鈴划船,upper_pull_horizontal,Barbell,Bent Over Barbell Row,free-exercise-db:Bent_Over_Barbell_Row
+Dumbbell Row,啞鈴划船,upper_pull_horizontal,Dumbbell,dumbell pull,open-wod-db:dumbbell-row
+Inverted Row,反式划船,upper_pull_horizontal,Bodyweight,Reverted Row,free-exercise-db:Inverted_Row
+Band Row,彈力帶划船,upper_pull_horizontal,Band,Band,kaiwei-curated
+Dumbbell Pullover,啞鈴仰臥拉舉,upper_pull_vertical,Dumbbell,DB pull over; Bent-Arm Dumbbell Pullover,free-exercise-db:Bent-Arm_Dumbbell_Pullover
+Pull-up,引體向上,upper_pull_vertical,Bodyweight,Pullups,free-exercise-db:Pullups
+Band-assisted Pull-up,彈力帶輔助引體,upper_pull_vertical,Band,Band Pull ups,free-exercise-db:Band_Assisted_Pull-Up
+Band Lat Pulldown,彈力帶滑輪下拉,upper_pull_vertical,Band,band lat pull; Band lat pull down,kaiwei-curated
+Dead Hang,懸吊,upper_pull_vertical,Bodyweight,Hang,kaiwei-curated
+Band-assisted Hang,彈力帶輔助懸吊,upper_pull_vertical,Band,,kaiwei-curated
+Reverse Hang,反向懸吊,upper_pull_vertical,Bodyweight,,kaiwei-curated
+Conventional Deadlift,傳統硬舉,lower_pull,Barbell,CDL; Conv. Deadlift; Barbell Deadlift,free-exercise-db:Barbell_Deadlift
+Sumo Deadlift,相撲硬舉,lower_pull,Barbell,SDL,free-exercise-db:Sumo_Deadlift
+Romanian Deadlift,羅馬尼亞硬舉,lower_pull,Barbell,,free-exercise-db:Romanian_Deadlift
+Single-leg RDL,單腳羅馬尼亞硬舉,lower_pull,Dumbbell,SLRDL; SGRDL,open-wod-db:single-leg-romanian-deadlift
+Good Morning,早安運動,lower_pull,Barbell,GM,free-exercise-db:Good_Morning
+Dumbbell Snatch,啞鈴抓舉,power,Dumbbell,,open-wod-db:dumbbell-snatch
+Narrow Dumbbell Snatch,窄握啞鈴抓舉,power,Dumbbell,,kaiwei-curated
+Power Clean,力量上膊,power,Barbell,上膊,free-exercise-db:Power_Clean
+McGill Curl-Up,McGill 捲腹,core_mcgill,Bodyweight,The Curl-Up,kaiwei-curated
+McGill Side Plank,McGill 側棒式,core_mcgill,Bodyweight,The Sid Plank; 1 side; Side Bridge,free-exercise-db:Side_Bridge
+McGill Bird Dog,McGill 鳥狗式,core_mcgill,Bodyweight,The Bird Dog; Bird Dog,open-wod-db:bird-dog
+Loaded Carry / Walk,負重行走,carry,Dumbbell,走; Walk,kaiwei-curated
+Push Press,借力推,upper_push_vertical,Dumbbell,,free-exercise-db:Push_Press
+Kettlebell Press,壺鈴肩推,upper_push_vertical,Kettlebell,,open-wod-db:kettlebell-press
+Kettlebell Swing,壺鈴擺盪,power,Kettlebell,KBS,open-wod-db:kettlebell-swing
+Kettlebell Snatch,壺鈴抓舉,power,Kettlebell,One-Arm Kettlebell Snatch,free-exercise-db:One-Arm_Kettlebell_Snatch
+Single-side Loaded Carry,單側負重行走,carry,Dumbbell,single side carry,open-wod-db:suitcase-carry
+Waiter Walk,服務生行走,carry,Kettlebell,waiter carry; overhead carry; Waiter Walks,kaiwei-curated
+Seated Pull-up,坐姿引體向上,upper_pull_vertical,Bodyweight,,kaiwei-curated
+Bear Walk,熊爬,carry,Bodyweight,bear crawl,open-wod-db:bear-crawl
+Lunge,弓步蹲,lower_push,Dumbbell,Lunges; Dumbbell Lunges,free-exercise-db:Dumbbell_Lunges
+Elephant Walk,大象走,carry,Bodyweight,,kaiwei-curated
+Dumbbell Clean,啞鈴上膊,power,Dumbbell,,free-exercise-db:Dumbbell_Clean
+Pistol Squat,槍式深蹲,lower_push,Bodyweight,pisto; Pistol,open-wod-db:pistol
+Ab Wheel Rollout,健腹輪,core,Ab wheel,Abs roll; ab roll; Ab Roller,free-exercise-db:Ab_Roller
+Single-arm Kettlebell Swing,單手壺鈴擺盪,power,Kettlebell,one arm swing; 1-arm KBS; One-Arm Kettlebell Swings,free-exercise-db:One-Arm_Kettlebell_Swings
+Hand-to-hand Kettlebell Swing,換手壺鈴擺盪,power,Kettlebell,hand to hand swing; H2H swing; alternating KB swing,kaiwei-curated
+Block Snatch,墊塊抓舉,wl,Barbell,Snatch from Blocks,free-exercise-db:Snatch_from_Blocks
+Deficit Snatch,站高抓舉,wl,Barbell,,kaiwei-curated
+Drop Snatch,落下抓舉,wl,Barbell,,kaiwei-curated
+Hang Muscle Snatch + Overhead Squat,懸垂肌力抓舉＋過頭蹲,wl,Barbell,,kaiwei-curated
+Hang Snatch,懸垂抓舉,wl,Barbell,,free-exercise-db:Hang_Snatch
+Hip Snatch (High-Hang Snatch),拋抓,wl,Barbell,Hip Snatch; High-Hang Snatch; 拋抓,kaiwei-curated
+Low-Hang Power Snatch,膝下懸垂力量抓舉,wl,Barbell,,kaiwei-curated
+Low-Hang Snatch,膝下懸垂抓舉,wl,Barbell,Hang Snatch - Below Knees,free-exercise-db:Hang_Snatch_-_Below_Knees
+Muscle Snatch,肌力抓舉,wl,Barbell,,free-exercise-db:Muscle_Snatch
+Muscle Snatch + Overhead Squat,肌力抓舉＋過頭蹲,wl,Barbell,,kaiwei-curated
+Power Snatch,力量抓舉,wl,Barbell,,free-exercise-db:Power_Snatch
+Power Snatch + Hang Snatch,力量抓舉＋懸垂抓舉,wl,Barbell,,kaiwei-curated
+Power Snatch + Knee-Hang Snatch,力量抓舉＋膝位懸垂抓舉,wl,Barbell,,kaiwei-curated
+Power Snatch + Overhead Squat,力量抓舉＋過頭蹲,wl,Barbell,,kaiwei-curated
+Slow Snatch Pull + Hang Snatch,慢速抓舉拉＋懸垂抓舉,wl,Barbell,,kaiwei-curated
+Snatch,抓舉,wl,Barbell,Squat Snatch,free-exercise-db:Snatch
+Snatch + Hang Snatch ×2,抓舉＋懸垂抓舉×2,wl,Barbell,,kaiwei-curated
+Clean,上膊,wl,Barbell,Squat Clean,free-exercise-db:Clean
+Clean Deadlift + Hang Clean,上膊握硬舉＋懸垂上膊,wl,Barbell,,kaiwei-curated
+Clean Deadlift + Hang Power Clean,上膊握硬舉＋懸垂力量上膊,wl,Barbell,,kaiwei-curated
+Clean Deadlift + Low-Hang Clean,上膊握硬舉＋膝下懸垂上膊,wl,Barbell,,kaiwei-curated
+Hang Clean,懸垂上膊,wl,Barbell,,free-exercise-db:Hang_Clean
+Hang Power Clean,懸垂力量上膊,wl,Barbell,,open-wod-db:hang-power-clean
+Low-Hang Power Clean,膝下懸垂力量上膊,wl,Barbell,,kaiwei-curated
+Power Clean + Hang Clean,力量上膊＋懸垂上膊,wl,Barbell,,kaiwei-curated
+Slow Clean Pull + Hang Clean,慢速上膊拉＋懸垂上膊,wl,Barbell,,kaiwei-curated
+Behind-the-Neck Push Press,頸後借力推,upper_push_vertical,Barbell,Push Press - Behind the Neck,free-exercise-db:Push_Press_-_Behind_the_Neck
+Front-Rack Hold,前架支撐,wl,Barbell,,kaiwei-curated
+Jerk Dip,預蹲,wl,Barbell,,kaiwei-curated
+Push Jerk,半挺,wl,Barbell,,open-wod-db:push-jerk
+Snatch-Grip Push Press,抓舉握借力推,upper_push_vertical,Barbell,,kaiwei-curated
+Split Jerk,分腿上挺,wl,Barbell,,free-exercise-db:Split_Jerk
+Split Jerk from Rack,架上分腿上挺,wl,Barbell,,kaiwei-curated
+Wide-Grip Push Jerk,寬握半挺,wl,Barbell,,kaiwei-curated
+Wide-Grip Push Press,寬握借力推,upper_push_vertical,Barbell,,kaiwei-curated
+Clean & Jerk,挺舉,wl,Barbell,C&J,free-exercise-db:Clean_and_Jerk
+Clean ×2 + Jerk ×2,上膊×2＋上挺×2,wl,Barbell,,kaiwei-curated
+Power Clean & Jerk,力量上膊＋上挺,wl,Barbell,,kaiwei-curated
+Block Panda / Speed Pull,墊塊熊貓拉／速度拉,wl,Barbell,Block Panda Pull; Block Speed Pull; 墊塊熊貓拉; 墊塊速度拉,kaiwei-curated
+Block Snatch Pull,墊塊抓舉拉,wl,Barbell,,kaiwei-curated
+Clean Pull,上膊拉,wl,Barbell,Clean-Grip Pull; 窄提拉; 上膊握提拉,free-exercise-db:Clean_Pull
+Clean Pull from Below Knee,膝下上膊拉,wl,Barbell,,kaiwei-curated
+Clean-Grip Deadlift,上膊握硬舉,lower_pull,Barbell,Clean Deadlift,free-exercise-db:Clean_Deadlift
+Deficit Snatch Pull,站高抓舉拉,wl,Barbell,,kaiwei-curated
+High Pull,高拉,wl,Barbell,,kaiwei-curated
+Low-Hang High Pull,膝下懸垂高拉,wl,Barbell,,kaiwei-curated
+"Low-Hang High Pull, No Leg Drive",膝下懸垂高拉（不蹬腿）,wl,Barbell,,kaiwei-curated
+Low-Hang Pull,膝下懸垂拉,wl,Barbell,,kaiwei-curated
+Low-Hang Snatch Pull,膝下懸垂抓舉拉,wl,Barbell,,kaiwei-curated
+Muscle High Pull,肌力高拉,wl,Barbell,,kaiwei-curated
+Panda / Speed Pull,熊貓拉／速度拉,wl,Barbell,Panda Pull; Speed Pull; 熊貓拉; 速度拉,kaiwei-curated
+Panda Pull from Below Knee,膝下熊貓拉,wl,Barbell,,kaiwei-curated
+Snatch Pull,抓舉拉,wl,Barbell,,free-exercise-db:Snatch_Pull
+Snatch-Grip Deadlift,抓舉握硬舉,lower_pull,Barbell,Snatch Deadlift,free-exercise-db:Snatch_Deadlift
+Snatch-Grip RDL,抓舉握羅馬尼亞硬舉,lower_pull,Barbell,,kaiwei-curated
+Half Back Squat (Wide Stance),寬站半程背蹲舉,lower_push,Barbell,,kaiwei-curated
+Turkish Get-Up,土耳其起立,core,Kettlebell,TGU; Get-Up; 土耳其起立; Kettlebell Turkish Get-Up (Squat style),free-exercise-db:Kettlebell_Turkish_Get-Up_Squat_style
+Glute Bridge,臀橋,lower_pull,Bodyweight,Hip Bridge; 臀橋; Butt Lift (Bridge),free-exercise-db:Butt_Lift_Bridge
+Leg Raise,仰臥抬腿,core,Bodyweight,Lying Leg Raise; 抬腿; 仰臥抬腿; Flat Bench Lying Leg Raise,free-exercise-db:Flat_Bench_Lying_Leg_Raise
+Hanging Leg Raise,懸吊抬腿,core,Bodyweight,Hang Leg Raise; 懸吊抬腿,free-exercise-db:Hanging_Leg_Raise
+Clean from Blocks,墊塊上膊,wl,Barbell,Block Clean,free-exercise-db:Clean_from_Blocks
+Power Clean from Blocks,墊塊力量上膊,wl,Barbell,Block Power Clean,free-exercise-db:Power_Clean_from_Blocks
+Power Snatch from Blocks,墊塊力量抓舉,wl,Barbell,Block Power Snatch,free-exercise-db:Power_Snatch_from_Blocks
+Clean Shrug,上膊聳肩,wl,Barbell,,free-exercise-db:Clean_Shrug
+Snatch Shrug,抓舉聳肩,wl,Barbell,,free-exercise-db:Snatch_Shrug
+Low-Hang Clean,膝下懸垂上膊,wl,Barbell,Hang Clean Below the Knees,free-exercise-db:Hang_Clean_-_Below_the_Knees
+Snatch Balance,抓舉平衡,wl,Barbell,,free-exercise-db:Snatch_Balance
+Heaving Snatch Balance,後頸起始抓舉平衡,wl,Barbell,,free-exercise-db:Heaving_Snatch_Balance
+Power Jerk,力量上挺,wl,Barbell,,free-exercise-db:Power_Jerk
+Squat Jerk,深蹲上挺,wl,Barbell,,free-exercise-db:Squat_Jerk
+Muscle Clean,不發力上膊,wl,Barbell,肌力上膊,open-wod-db:muscle-clean
+Hang Power Snatch,懸垂力量抓舉,wl,Barbell,,open-wod-db:hang-power-snatch
+Tall Clean,直立上膊,wl,Barbell,,open-wod-db:tall-clean
+Jerk,上挺,wl,Barbell,,open-wod-db:jerk
+Tall Snatch,直立抓舉,wl,Barbell,,curated
+Clean from Rack,架上上膊,wl,Barbell,,curated
+Jerk from Blocks,墊塊上挺,wl,Barbell,,curated
+Clean Pull from Blocks,墊塊上膊拉,wl,Barbell,,curated
+Kettlebell Clean,壺鈴上膊,power,Kettlebell,,open-wod-db:kettlebell-clean
+Kettlebell Dead Clean,壺鈴靜止上膊,power,Kettlebell,,free-exercise-db:Kettlebell_Dead_Clean
+Kettlebell Push Press,壺鈴借力推,upper_push_vertical,Kettlebell,,open-wod-db:kettlebell-push-press
+Kettlebell Thruster,壺鈴火箭推,power,Kettlebell,壺鈴蹲推,free-exercise-db:Kettlebell_Thruster
+Kettlebell Windmill,壺鈴風車,core,Kettlebell,,free-exercise-db:Kettlebell_Windmill
+Kettlebell Halo,壺鈴繞頭,core,Kettlebell,,free-exercise-db:Kettlebell_Halo
+Kettlebell Deadlift,壺鈴硬舉,lower_pull,Kettlebell,,open-wod-db:kettlebell-deadlift
+One-Arm Kettlebell Row,單手壺鈴划船,upper_pull_horizontal,Kettlebell,,free-exercise-db:One-Arm_Kettlebell_Row
+Double Kettlebell Front Squat,雙壺鈴前蹲,lower_push,Kettlebell,,free-exercise-db:Front_Squats_With_Two_Kettlebells
+One-Arm Kettlebell Jerk,單手壺鈴上挺,power,Kettlebell,,free-exercise-db:One-Arm_Kettlebell_Jerk
+Kettlebell Clean & Jerk,壺鈴挺舉,power,Kettlebell,,open-wod-db:kettlebell-clean-and-jerk
+Chin-up,反手引體向上,upper_pull_vertical,Bodyweight,Chinups,free-exercise-db:Chin-Up
+Wide-Grip Lat Pulldown,寬握滑輪下拉,upper_pull_vertical,Cable,Wide Grip Lat Pulldown,free-exercise-db:Wide-Grip_Lat_Pulldown
+Barbell Hip Thrust,槓鈴臀推,lower_pull,Barbell,Hip Thrust,free-exercise-db:Barbell_Hip_Thrust
+Reverse Lunge,後弓步蹲,lower_push,Bodyweight,,open-wod-db:reverse-lunge
+Walking Lunge,行走弓步,lower_push,Bodyweight,,open-wod-db:walking-lunge
+Dumbbell Step-Up,啞鈴登階,lower_push,Dumbbell,Dumbbell Step Ups,free-exercise-db:Dumbbell_Step_Ups
+Trap Bar Deadlift,六角槓硬舉,lower_pull,Trap Bar,Hex Bar Deadlift,free-exercise-db:Trap_Bar_Deadlift
+Plank,棒式,core,Bodyweight,Front Plank,free-exercise-db:Plank
+Dead Bug,死蟲式,core,Bodyweight,,free-exercise-db:Dead_Bug
+Pallof Press,帕洛夫推,core,Cable,,free-exercise-db:Pallof_Press
+Face Pull,面拉,upper_pull_horizontal,Cable,,free-exercise-db:Face_Pull
+Band Pull-Apart,彈力帶水平拉開,upper_pull_horizontal,Band,Band Pull Apart,free-exercise-db:Band_Pull_Apart
+Incline Dumbbell Press,上斜啞鈴臥推,upper_push_horizontal,Dumbbell,Dumbbell Incline Bench Press,free-exercise-db:Incline_Dumbbell_Press
+Box Jump,跳箱,power,Box,Front Box Jump,free-exercise-db:Front_Box_Jump
+Farmer's Walk,農夫行走,carry,Dumbbell,Farmer Carry; Farmers Walk,free-exercise-db:Farmers_Walk
+Suitcase Carry,單手提箱行走,carry,Dumbbell,Single-arm Suitcase Carry,open-wod-db:suitcase-carry
+Dumbbell Clean & Jerk,啞鈴挺舉,power,Dumbbell,,open-wod-db:dumbbell-clean-and-jerk

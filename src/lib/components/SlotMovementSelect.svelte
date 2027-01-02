@@ -23,7 +23,11 @@
 	let showAll = $state(false);
 	const locale = $derived(getLocale());
 	const pool = $derived.by(() => {
-		const selected = movementsForSlot(movements, pattern, showAll);
+		const selected = movementsForSlot(
+			movements.filter((movement) => !movement.hidden),
+			pattern,
+			showAll
+		);
 		if (includeId && !selected.some((movement) => movement.id === includeId)) {
 			const current = movements.find((movement) => movement.id === includeId);
 			return current ? [current, ...selected] : selected;

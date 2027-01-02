@@ -52,10 +52,12 @@
 </script>
 
 <div class="stack">
-	<label>
-		{m.session_swap_movement()}
-		<input bind:value={query} placeholder={m.movements_search_placeholder()} autocomplete="off" />
-	</label>
+	<input
+		bind:value={query}
+		placeholder={m.movements_search_placeholder()}
+		aria-label={m.movements_search()}
+		autocomplete="off"
+	/>
 	<div class="swap-list">
 		{#each ranked as row (row.movement.id)}
 			<button type="button" onclick={() => onchange(row.movement.id)}>
