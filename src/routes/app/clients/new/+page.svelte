@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { createClient } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { isValidClientName } from '#lib/clients.js';
 
 	let displayName = $state('');
@@ -37,8 +38,13 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="phone-only muted" href={resolve(localizeHref('/app/clients') as Path)}>
-		{m.clients_back()}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/clients') as Path)}
+		aria-label={m.clients_back()}
+		title={m.clients_back()}
+	>
+		<Icon name="chevron-left" />
 	</a>
 	<h2>{m.client_new_title()}</h2>
 	<form class="stack" onsubmit={submit}>

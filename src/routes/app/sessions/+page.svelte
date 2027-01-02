@@ -8,5 +8,5 @@
 
 <section class="card stack desktop-only">
 	<h2>{m.sessions_select_prompt()}</h2>
-	<p class="muted">{m.sessions_empty()}</p>
+	<p class="muted">{m.sessions_select_prompt()}</p>
 </section>

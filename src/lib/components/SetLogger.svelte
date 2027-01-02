@@ -4,10 +4,13 @@
 	import { movementLabel } from '#lib/movements.js';
 	import {
 		COMMON_BANDS,
+		collapsedSetLabel,
 		describePlannedSet,
 		formatDraftNumber,
+		nextIncompleteSet,
 		parseDraftNumber,
 		plannedSetFor,
+		stepNumeric,
 		type CachedMovement,
 		type LocalConflict,
 		type LocalSetDraft,
@@ -15,10 +18,14 @@
 	} from '#lib/logging.js';
 	import type { MovementPattern, MovementRecord } from '#lib/movements.js';
 	import { patternLabel } from '#lib/pattern-labels.js';
-	import SlotMovementSelect from '#lib/components/SlotMovementSelect.svelte';
+	import type { LogView } from '#lib/prefs.js';
+	import type { SetLogRecord } from '#lib/set-logs.js';
+	import IconButton from '#lib/components/IconButton.svelte';
+	import SwapMovementList from '#lib/components/SwapMovementList.svelte';
 
 	export type AthleteLogRow = {
 		participantId: string;
+		clientId: string;
 		athleteName: string;
 		movement: CachedMovement | null;
 		plannedMovement: CachedMovement | null;
@@ -32,6 +39,11 @@
 		snapshot,
 		conflicts,
 		movements,
+		logs,
+		view,
+		loadStep,
+		focusParticipantId,
+		history,
 		onConfirm,
 		onEdit,
 		onSwap
@@ -42,6 +54,11 @@
 		snapshot: SessionLogSnapshot;
 		conflicts: LocalConflict[];
 		movements: MovementRecord[];
+		logs: SetLogRecord[];
+		view: LogView;
+		loadStep: number;
+		focusParticipantId: string;
+		history: string[];
 		onConfirm: (draft: LocalSetDraft) => void;
 		onEdit: (draft: LocalSetDraft, patch: Partial<LocalSetDraft>) => void;
 		onSwap: (participantId: string, movementId: string) => void;
@@ -50,6 +67,7 @@
 	const locale = $derived(getLocale());
 	let swappingId = $state('');
 	let extraOpen = $state<Record<string, boolean>>({});
+	let editingKey = $state('');
 
 	function conflictFor(draft: LocalSetDraft): LocalConflict | undefined {
 		return conflicts.find(
@@ -57,19 +75,26 @@
 		);
 	}
 
-	function statusLabel(draft: LocalSetDraft): string {
-		if (conflictFor(draft) || draft.sync_status === 'conflict') return m.log_status_conflict();
-		if (draft.completed && draft.sync_status === 'synced') return m.log_status_synced();
-		if (draft.completed && draft.sync_status === 'pending') return m.log_status_pending();
-		if (draft.completed) return m.log_status_local();
-		if (draft.prefilled) return m.log_prefilled();
-		return m.log_status_local();
-	}
-
 	function plannedLabel(athlete: AthleteLogRow, draft: LocalSetDraft): string {
 		const planned = plannedSetFor(snapshot, athlete.participantId, draft.slot_id, draft.set_number);
 		const loadType = athlete.plannedMovement?.load_type ?? draft.load_type;
 		return describePlannedSet(planned, loadType);
+	}
+
+	function visibleDrafts(athlete: AthleteLogRow): LocalSetDraft[] {
+		if (view === 'all') return athlete.drafts;
+		const next = nextIncompleteSet(
+			athlete.drafts,
+			athlete.participantId,
+			athlete.drafts[0]?.slot_id ?? ''
+		);
+		const editing = athlete.drafts.find((draft) => draft.key === editingKey);
+		if (editing) return [editing];
+		return next ? [next] : [];
+	}
+
+	function clientNames(): Record<string, string> {
+		return Object.fromEntries(athletes.map((athlete) => [athlete.clientId, athlete.athleteName]));
 	}
 </script>
 
@@ -80,7 +105,14 @@
 	</div>
 
 	{#each athletes as athlete (athlete.participantId)}
-		<article class="athlete-row stack">
+		<article
+			class={[
+				'athlete-row',
+				'stack',
+				view === 'focus' ? 'compact-athlete' : '',
+				focusParticipantId === athlete.participantId ? 'focus-target' : ''
+			]}
+		>
 			<div class="spread">
 				<div>
 					<h3>{athlete.athleteName}</h3>
@@ -96,22 +128,22 @@
 						</p>
 					{/if}
 				</div>
-				<button
-					type="button"
-					class="secondary"
+				<IconButton
+					icon="refresh-cw"
+					label={m.session_swap_movement()}
 					onclick={() =>
 						(swappingId = swappingId === athlete.participantId ? '' : athlete.participantId)}
-				>
-					{m.log_swap()}
-				</button>
+				/>
 			</div>
 
 			{#if swappingId === athlete.participantId}
 				<p class="muted">{m.log_swap_help()}</p>
-				<SlotMovementSelect
+				<SwapMovementList
 					{movements}
 					{pattern}
-					value={athlete.movement?.id ?? ''}
+					clientIds={[athlete.clientId]}
+					clientNames={clientNames()}
+					{logs}
 					includeId={athlete.movement?.id ?? null}
 					onchange={(value: string) => {
 						if (!value) return;
@@ -121,15 +153,29 @@
 				/>
 			{/if}
 
-			{#each athlete.drafts as draft (draft.key)}
+			{#if view === 'focus'}
+				<div class="collapsed-sets">
+					{#each athlete.drafts.filter((draft) => draft.completed) as draft (draft.key)}
+						<button type="button" onclick={() => (editingKey = draft.key)}>
+							{collapsedSetLabel(draft)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+
+			{#each visibleDrafts(athlete) as draft (draft.key)}
 				<div
-					class={['set-card', draft.completed ? 'done' : '', conflictFor(draft) ? 'conflict' : '']}
+					class={[
+						'set-card',
+						draft.completed ? 'done' : '',
+						conflictFor(draft) ? 'conflict' : '',
+						focusParticipantId === athlete.participantId ? 'focus-target' : ''
+					]}
 				>
 					<div class="spread">
 						<strong>{m.session_set_n({ n: draft.set_number })}</strong>
 						<span class="muted">
 							{m.log_planned({ value: plannedLabel(athlete, draft) || '—' })}
-							· {statusLabel(draft)}
 						</span>
 					</div>
 
@@ -145,46 +191,112 @@
 						{:else if draft.load_type === 'time'}
 							<label>
 								{m.session_seconds()}
-								<input
-									inputmode="numeric"
-									value={formatDraftNumber(draft.duration_seconds)}
-									oninput={(event) =>
-										onEdit(draft, {
-											duration_seconds: parseDraftNumber(event.currentTarget.value)
-										})}
-								/>
+								<div class="stepper">
+									<button
+										type="button"
+										aria-label={m.log_decrease_seconds()}
+										title={m.log_decrease_seconds()}
+										onclick={() =>
+											onEdit(draft, {
+												duration_seconds: stepNumeric(draft.duration_seconds, -1)
+											})}
+									>
+										−
+									</button>
+									<input
+										inputmode="numeric"
+										value={formatDraftNumber(draft.duration_seconds)}
+										oninput={(event) =>
+											onEdit(draft, {
+												duration_seconds: parseDraftNumber(event.currentTarget.value)
+											})}
+									/>
+									<button
+										type="button"
+										aria-label={m.log_increase_seconds()}
+										title={m.log_increase_seconds()}
+										onclick={() =>
+											onEdit(draft, {
+												duration_seconds: stepNumeric(draft.duration_seconds, 1)
+											})}
+									>
+										+
+									</button>
+								</div>
 							</label>
 						{:else}
 							<label>
 								{draft.load_type === 'BW' ? m.log_bodyweight() : m.session_load()}
-								<input
-									inputmode="decimal"
-									value={draft.load_type === 'BW' && (draft.load_kg === 0 || draft.load_kg === null)
-										? '0'
-										: formatDraftNumber(draft.load_kg)}
-									oninput={(event) =>
-										onEdit(draft, { load_kg: parseDraftNumber(event.currentTarget.value) })}
-								/>
+								<div class="stepper">
+									<button
+										type="button"
+										aria-label={m.log_decrease_load()}
+										title={m.log_decrease_load()}
+										onclick={() =>
+											onEdit(draft, { load_kg: stepNumeric(draft.load_kg, -loadStep) })}
+									>
+										−
+									</button>
+									<input
+										inputmode="decimal"
+										value={draft.load_type === 'BW' &&
+										(draft.load_kg === 0 || draft.load_kg === null)
+											? '0'
+											: formatDraftNumber(draft.load_kg)}
+										oninput={(event) =>
+											onEdit(draft, { load_kg: parseDraftNumber(event.currentTarget.value) })}
+									/>
+									<button
+										type="button"
+										aria-label={m.log_increase_load()}
+										title={m.log_increase_load()}
+										onclick={() => onEdit(draft, { load_kg: stepNumeric(draft.load_kg, loadStep) })}
+									>
+										+
+									</button>
+								</div>
 							</label>
 						{/if}
 						<label>
 							{m.session_reps()}
-							<input
-								inputmode="numeric"
-								value={formatDraftNumber(draft.reps)}
-								oninput={(event) =>
-									onEdit(draft, { reps: parseDraftNumber(event.currentTarget.value) })}
-							/>
+							<div class="stepper">
+								<button
+									type="button"
+									aria-label={m.log_decrease_reps()}
+									title={m.log_decrease_reps()}
+									onclick={() => onEdit(draft, { reps: stepNumeric(draft.reps, -1) })}
+								>
+									−
+								</button>
+								<input
+									inputmode="numeric"
+									value={formatDraftNumber(draft.reps)}
+									oninput={(event) =>
+										onEdit(draft, { reps: parseDraftNumber(event.currentTarget.value) })}
+								/>
+								<button
+									type="button"
+									aria-label={m.log_increase_reps()}
+									title={m.log_increase_reps()}
+									onclick={() => onEdit(draft, { reps: stepNumeric(draft.reps, 1) })}
+								>
+									+
+								</button>
+							</div>
 						</label>
-						<button
-							type="button"
-							class="done-btn"
-							disabled={draft.completed && !draft.dirty}
-							onclick={() => onConfirm(draft)}
-						>
-							{draft.completed ? m.log_update_set() : m.log_done()}
-						</button>
 					</div>
+
+					<button
+						type="button"
+						class="done-btn focus-done"
+						disabled={draft.completed && !draft.dirty}
+						onclick={() => {
+							onConfirm(draft);
+							editingKey = '';
+						}}
+					>
+						{draft.completed ? m.log_update_set() : m.log_done()}
+					</button>
 
 					{#if draft.load_type === 'band'}
 						<div class="band-row">
@@ -200,23 +312,13 @@
 						</div>
 					{/if}
 
-					<button
-						type="button"
-						class="more-link"
+					<IconButton
+						icon="sticky-note"
+						label={m.log_notes()}
+						variant="ghost"
 						onclick={() => (extraOpen = { ...extraOpen, [draft.key]: !extraOpen[draft.key] })}
-					>
-						{m.log_more()}
-					</button>
+					/>
 					{#if extraOpen[draft.key]}
-						<label>
-							{m.log_rpe()}
-							<input
-								inputmode="decimal"
-								value={formatDraftNumber(draft.rpe)}
-								oninput={(event) =>
-									onEdit(draft, { rpe: parseDraftNumber(event.currentTarget.value) })}
-							/>
-						</label>
 						<label>
 							{m.log_notes()}
 							<input
@@ -233,4 +335,15 @@
 			{/each}
 		</article>
 	{/each}
+
+	{#if history.length > 0}
+		<aside class="history-pane stack desktop-only">
+			<h3>{m.client_history_trend()}</h3>
+			<ul class="list">
+				{#each history as line, index (index)}
+					<li class="invalid-row">{line}</li>
+				{/each}
+			</ul>
+		</aside>
+	{/if}
 </section>

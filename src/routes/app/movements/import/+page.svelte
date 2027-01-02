@@ -7,6 +7,7 @@
 	import { applyMovementImport, listMovements } from '#lib/api.js';
 	import { movementLabel } from '#lib/movements.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
 	import {
 		importableDrafts,
@@ -126,7 +127,14 @@
 </svelte:head>
 
 <main class="page stack">
-	<a class="muted" href={resolve(localizeHref('/app/movements') as Path)}>{m.movements_back()}</a>
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/movements') as Path)}
+		aria-label={m.movements_back()}
+		title={m.movements_back()}
+	>
+		<Icon name="chevron-left" />
+	</a>
 	<section class="card stack">
 		<h1>{m.import_title()}</h1>
 		<p class="muted">{m.import_help()}</p>

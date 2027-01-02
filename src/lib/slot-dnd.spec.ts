@@ -4,7 +4,8 @@ import {
 	keyboardReorderDelta,
 	LONG_PRESS_MS,
 	movedBeyond,
-	previewSlotOrder
+	previewSlotOrder,
+	touchHoldIntent
 } from './slot-dnd';
 import { defaultSlots, reorderSlots } from './sessions';
 
@@ -26,6 +27,12 @@ describe('slot drag and drop', () => {
 
 	it('ignores presses that do not start on an element', () => {
 		expect(isSlotDragControl(null)).toBe(false);
+	});
+
+	it('holds through small finger jitter, then scrolls or drags', () => {
+		expect(touchHoldIntent(false, 0, 4)).toBe('hold');
+		expect(touchHoldIntent(false, 0, 16)).toBe('scroll');
+		expect(touchHoldIntent(true, 0, 40)).toBe('drag');
 	});
 
 	it('previews and persists a new slot order', () => {

@@ -15,6 +15,7 @@
 		class={{ active: current === 'en' }}
 		onclick={() => choose('en')}
 		aria-pressed={current === 'en'}
+		title={m.language_en()}
 	>
 		{m.language_en()}
 	</button>
@@ -23,6 +24,7 @@
 		class={{ active: current === 'zh-tw' }}
 		onclick={() => choose('zh-tw')}
 		aria-pressed={current === 'zh-tw'}
+		title={m.language_zh()}
 	>
 		{m.language_zh()}
 	</button>
@@ -31,7 +33,7 @@
 <style>
 	.switch {
 		display: flex;
-		background: rgba(255, 253, 248, 0.94);
+		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: 999px;
 		overflow: hidden;

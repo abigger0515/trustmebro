@@ -1,4 +1,4 @@
-import type { MovementPattern, MovementRecord } from './movements';
+import type { LoadType, MovementPattern, MovementRecord } from './movements';
 import { MOVEMENT_PATTERNS } from './movements';
 
 export const SESSION_TYPES = ['one_to_one', 'group', 'homework'] as const;
@@ -256,6 +256,52 @@ export function formatOptionalNumber(value: number | null | undefined): string {
 	return value === null || value === undefined ? '' : String(value);
 }
 
+export type SlotPlanSummary = {
+	load: string;
+	reps: string;
+	sets: number;
+	varies: boolean;
+};
+
+function plannedSetKey(set: PlannedSetDraft, loadType: LoadType | null): string {
+	if (loadType === 'band') return `${set.band_label.trim()}|${set.reps.trim()}`;
+	if (loadType === 'time') return `${set.duration_seconds.trim()}|${set.reps.trim()}`;
+	return `${set.load_kg.trim()}|${set.reps.trim()}`;
+}
+
+export function formatPlannedLoad(set: PlannedSetDraft, loadType: LoadType | null): string {
+	if (loadType === 'band') return set.band_label.trim();
+	if (loadType === 'time') {
+		const seconds = set.duration_seconds.trim();
+		return seconds ? `${seconds} s` : '';
+	}
+	if (loadType === 'BW') {
+		const extra = set.load_kg.trim();
+		if (!extra || extra === '0') return 'BW';
+		return `BW+${extra}`;
+	}
+	const kg = set.load_kg.trim();
+	return kg ? `${kg} kg` : '';
+}
+
+export function slotPlanSummary(
+	sets: PlannedSetDraft[],
+	setCount: number,
+	loadType: LoadType | null
+): SlotPlanSummary {
+	const first = sets[0];
+	const varies =
+		first !== undefined &&
+		sets.length > 1 &&
+		sets.some((set) => plannedSetKey(set, loadType) !== plannedSetKey(first, loadType));
+	return {
+		load: first ? formatPlannedLoad(first, loadType) : '',
+		reps: first?.reps.trim() ?? '',
+		sets: setCount || sets.length,
+		varies
+	};
+}
+
 export function reorderSlots(slots: SlotDraft[], from: number, to: number): SlotDraft[] {
 	if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) {
 		return slots;
@@ -264,6 +310,30 @@ export function reorderSlots(slots: SlotDraft[], from: number, to: number): Slot
 	const [moved] = next.splice(from, 1);
 	next.splice(to, 0, moved);
 	return next.map((slot, index) => ({ ...slot, position: index + 1 }));
+}
+
+export function cloneSlotsForCopy(
+	source: SlotDraft[],
+	participantIds: string[],
+	loadsFor: (clientId: string, movementId: string | null, setCount: number) => PlannedSetDraft[]
+): SlotDraft[] {
+	return source.map((slot, index) => ({
+		id: newSlotId(),
+		position: index + 1,
+		pattern: slot.pattern,
+		movement_id: slot.movement_id,
+		set_count: slot.set_count,
+		participants: participantIds.map((client_id) => {
+			const previous = slot.participants.find((participant) => participant.client_id === client_id);
+			const movementId = previous?.movement_id ?? slot.movement_id;
+			return {
+				client_id,
+				movement_id: previous?.movement_id ?? null,
+				contraindication_decision: previous?.contraindication_decision ?? 'none',
+				sets: loadsFor(client_id, movementId, slot.set_count)
+			};
+		})
+	}));
 }
 
 export function todayIsoDate(now = new Date()): string {

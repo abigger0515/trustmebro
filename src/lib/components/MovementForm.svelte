@@ -48,11 +48,11 @@
 	}
 </script>
 
-<form class="stack movement-form" onsubmit={submit}>
+<form class="stack movement-form" novalidate onsubmit={submit}>
 	<div class="form-grid">
 		<label>
 			{m.movement_name_en()}
-			<input bind:value={draft.name_en} maxlength="120" required />
+			<input bind:value={draft.name_en} maxlength="120" />
 		</label>
 		<label>
 			{m.movement_name_zh_optional()}

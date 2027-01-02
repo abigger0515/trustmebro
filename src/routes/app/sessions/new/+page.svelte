@@ -4,8 +4,14 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { createPlannedSession, listClients } from '#lib/api.js';
+	import {
+		applyCopiedSessionPlan,
+		createPlannedSession,
+		listClients,
+		loadLastSessionDraftForClients
+	} from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { ClientRecord } from '#lib/clients.js';
 	import {
 		DEFAULT_SESSION_MINUTES,
@@ -22,6 +28,7 @@
 	let loading = $state(true);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
+	let startMode = $state<'copy' | 'ai' | 'blank'>('copy');
 
 	async function load() {
 		loading = true;
@@ -61,7 +68,14 @@
 				duration_minutes: durationMinutes,
 				participant_ids: selected
 			});
-			await goto(resolve(localizeHref(`/app/sessions/${session.id}`) as Path));
+			if (startMode === 'copy') {
+				const previous = await loadLastSessionDraftForClients(selected, session.id);
+				if (previous) {
+					await applyCopiedSessionPlan(authState.coach.id, session.id, selected, previous);
+				}
+			}
+			const suffix = startMode === 'ai' ? '?ai=1' : '';
+			await goto(resolve(localizeHref(`/app/sessions/${session.id}${suffix}`) as Path));
 		} catch {
 			error = m.error_generic();
 		} finally {
@@ -75,8 +89,13 @@
 </svelte:head>
 
 <section class="card stack">
-	<a class="muted" href={resolve(localizeHref('/app/sessions') as Path)}>
-		{m.sessions_back()}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/sessions') as Path)}
+		aria-label={m.sessions_back()}
+		title={m.sessions_back()}
+	>
+		<Icon name="chevron-left" />
 	</a>
 	<h2>{m.session_new_title()}</h2>
 	{#if loading}
@@ -113,7 +132,7 @@
 					<p class="muted">{m.clients_empty()}</p>
 				{:else}
 					{#each clients as client (client.id)}
-						<label class="row compact">
+						<label class="row compact tap-row">
 							<input
 								type="checkbox"
 								checked={selected.includes(client.id)}
@@ -124,6 +143,30 @@
 					{/each}
 				{/if}
 			</fieldset>
+			<div class="stack">
+				<p class="muted">{m.session_start_from()}</p>
+				<button
+					type="button"
+					class={startMode === 'copy' ? '' : 'secondary'}
+					onclick={() => (startMode = 'copy')}
+				>
+					{m.session_start_copy()}
+				</button>
+				<button
+					type="button"
+					class={startMode === 'ai' ? '' : 'secondary'}
+					onclick={() => (startMode = 'ai')}
+				>
+					{m.session_start_ai()}
+				</button>
+				<button
+					type="button"
+					class={startMode === 'blank' ? '' : 'secondary'}
+					onclick={() => (startMode = 'blank')}
+				>
+					{m.session_start_blank()}
+				</button>
+			</div>
 			{#if error}<p class="error">{error}</p>{/if}
 			<button type="submit" disabled={busy}>{m.session_create()}</button>
 		</form>

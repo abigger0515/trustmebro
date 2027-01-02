@@ -528,3 +528,75 @@ export function nextAthleteId(participantIds: string[], currentId: string): stri
 	const index = participantIds.indexOf(currentId);
 	return participantIds[(index + 1) % participantIds.length] ?? participantIds[0];
 }
+
+export function collapsedSetLabel(
+	draft: Pick<SetDraftValues, 'load_type' | 'load_kg' | 'band_label' | 'duration_seconds' | 'reps'>
+): string {
+	const load = displayLoad(draft) || '—';
+	const reps = formatDraftNumber(draft.reps) || '—';
+	return `${load}×${reps} ✓`;
+}
+
+export function stepNumeric(value: number | null, delta: number, min = 0): number {
+	const next = (value ?? 0) + delta;
+	const rounded = Math.round(next * 100) / 100;
+	return rounded < min ? min : rounded;
+}
+
+export function prefillFollowingSets(
+	drafts: LocalSetDraft[],
+	completed: LocalSetDraft
+): LocalSetDraft[] {
+	return drafts.map((draft) => {
+		if (
+			draft.participant_id !== completed.participant_id ||
+			draft.slot_id !== completed.slot_id ||
+			draft.set_number <= completed.set_number ||
+			draft.completed ||
+			draft.dirty
+		) {
+			return draft;
+		}
+		return {
+			...draft,
+			load_kg: completed.load_kg,
+			band_label: completed.band_label,
+			duration_seconds: completed.duration_seconds,
+			reps: completed.reps,
+			prefilled: true
+		};
+	});
+}
+
+export function nextIncompleteSet(
+	drafts: LocalSetDraft[],
+	participantId: string,
+	slotId: string
+): LocalSetDraft | null {
+	return (
+		drafts
+			.filter(
+				(draft) =>
+					draft.participant_id === participantId && draft.slot_id === slotId && !draft.completed
+			)
+			.sort((a, b) => a.set_number - b.set_number)[0] ?? null
+	);
+}
+
+export function nextGroupFocus(options: {
+	participantIds: string[];
+	drafts: LocalSetDraft[];
+	slotId: string;
+	currentParticipantId: string;
+}): { participantId: string; setNumber: number } | null {
+	const { participantIds, drafts, slotId, currentParticipantId } = options;
+	if (participantIds.length === 0) return null;
+	const start = Math.max(0, participantIds.indexOf(currentParticipantId));
+	for (let offset = 1; offset <= participantIds.length; offset += 1) {
+		const participantId = participantIds[(start + offset) % participantIds.length];
+		if (!participantId) continue;
+		const next = nextIncompleteSet(drafts, participantId, slotId);
+		if (next) return { participantId, setNumber: next.set_number };
+	}
+	return null;
+}

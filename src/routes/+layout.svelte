@@ -2,12 +2,16 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { initAuth } from '#lib/auth.svelte.js';
+	import { applyTheme, watchSystemTheme } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
+		applyTheme();
+		const stop = watchSystemTheme(() => {});
 		void initAuth();
+		return stop;
 	});
 </script>
 

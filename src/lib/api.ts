@@ -14,7 +14,7 @@ import {
 	type ContraindicationDraft,
 	type ContraindicationRecord
 } from './contraindications';
-import type { SetLogRecord } from './set-logs';
+import { latestResultForClient, plannedSetsFromResult, type SetLogRecord } from './set-logs';
 import type { Json } from './database.types';
 import type {
 	LoggingOperationKind,
@@ -31,6 +31,7 @@ import {
 } from './mcp-tokens';
 import {
 	DEFAULT_SESSION_MINUTES,
+	cloneSlotsForCopy,
 	defaultSlots,
 	formatOptionalNumber,
 	isSessionType,
@@ -290,6 +291,75 @@ export async function confirmSession(sessionId: string): Promise<SessionRecord> 
 		.single();
 	if (error) throw error;
 	return data;
+}
+
+export async function listClientSessionDates(): Promise<
+	Record<string, { last: string | null; next: string | null }>
+> {
+	const supabase = requireClient();
+	const [{ data: sessions, error: sessionError }, { data: participants, error: participantError }] =
+		await Promise.all([
+			supabase.from('sessions').select('id, performed_on, plan_state'),
+			supabase.from('session_participants').select('session_id, client_id')
+		]);
+	if (sessionError) throw sessionError;
+	if (participantError) throw participantError;
+	const today = new Date();
+	const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+	const bySession = new Map((sessions ?? []).map((session) => [session.id, session]));
+	const result: Record<string, { last: string | null; next: string | null }> = {};
+	for (const row of participants ?? []) {
+		const session = bySession.get(row.session_id);
+		if (!session) continue;
+		const current = result[row.client_id] ?? { last: null, next: null };
+		if (session.performed_on < todayIso) {
+			if (!current.last || session.performed_on > current.last) current.last = session.performed_on;
+		} else if (session.plan_state === 'confirmed' || session.performed_on >= todayIso) {
+			if (!current.next || session.performed_on < current.next) current.next = session.performed_on;
+		}
+		result[row.client_id] = current;
+	}
+	return result;
+}
+
+export async function loadLastSessionDraftForClients(
+	clientIds: string[],
+	excludeSessionId?: string
+): Promise<SessionDraft | null> {
+	if (clientIds.length === 0) return null;
+	const sessions = await listSessions();
+	for (const session of sessions) {
+		if (excludeSessionId && session.id === excludeSessionId) continue;
+		const participants = await listSessionParticipants(session.id);
+		const ids = participants.map((participant) => participant.client_id);
+		const matches = clientIds.length === ids.length && clientIds.every((id) => ids.includes(id));
+		if (!matches && !(clientIds.length === 1 && ids.includes(clientIds[0] ?? ''))) continue;
+		return loadSessionDraft(session.id);
+	}
+	return null;
+}
+
+export async function applyCopiedSessionPlan(
+	coachId: string,
+	sessionId: string,
+	clientIds: string[],
+	source: SessionDraft
+): Promise<void> {
+	const logs = await listSetLogsForClients(clientIds);
+	const current = await loadSessionDraft(sessionId);
+	if (!current) throw new Error('session_missing');
+	const slots = cloneSlotsForCopy(source.slots, clientIds, (clientId, movementId, setCount) =>
+		plannedSetsFromResult(
+			movementId ? latestResultForClient(logs, clientId, movementId) : null,
+			setCount
+		)
+	);
+	await savePlannedSession(coachId, sessionId, {
+		...current,
+		session_type: source.session_type,
+		duration_minutes: source.duration_minutes,
+		slots
+	});
 }
 
 export async function listSessions(): Promise<SessionRecord[]> {
@@ -671,6 +741,12 @@ export async function createMcpAccessToken(name: string): Promise<CreatedMcpAcce
 export async function revokeMcpAccessToken(id: string): Promise<void> {
 	const supabase = requireClient();
 	const { error } = await supabase.rpc('revoke_mcp_access_token', { p_id: id });
+	if (error) throw error;
+}
+
+export async function restoreMcpAccessToken(id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase.rpc('restore_mcp_access_token', { p_id: id });
 	if (error) throw error;
 }
 
