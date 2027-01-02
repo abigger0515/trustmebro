@@ -78,7 +78,7 @@
 		{:else if error}
 			<p class="error">{error}</p>
 		{:else if sessions.length === 0}
-			<section class="card empty-state"><p>{m.sessions_empty()}</p></section>
+			<section class="empty-panel"><p>{m.sessions_empty()}</p></section>
 		{:else}
 			<ul class="list phone-list">
 				{#each sessions as session (session.id)}

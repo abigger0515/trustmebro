@@ -11,6 +11,7 @@
 		getClient,
 		listContraindications,
 		listMovements,
+		listClientSessionDates,
 		listSetLogsForClients,
 		updateClient
 	} from '#lib/api.js';
@@ -39,6 +40,7 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let confirmArchive = $state(false);
+	let nextSession = $state<string | null>(null);
 	const locale = $derived(getLocale());
 
 	function movementName(id: string | null): string {
@@ -77,11 +79,16 @@
 			client = await getClient(id);
 			displayName = client?.display_name ?? '';
 			if (client) {
-				[rules, movements, logs] = await Promise.all([
+				const [nextRules, nextMovements, nextLogs, dates] = await Promise.all([
 					listContraindications(client.id),
 					listMovements(),
-					listSetLogsForClients([client.id])
+					listSetLogsForClients([client.id]),
+					listClientSessionDates()
 				]);
+				rules = nextRules;
+				movements = nextMovements;
+				logs = nextLogs;
+				nextSession = dates[client.id]?.next ?? null;
 			}
 		} catch {
 			error = m.error_generic();
@@ -176,57 +183,60 @@
 </svelte:head>
 
 <section class="stack">
-	<section class="card stack">
-		<a
-			class="back-link icon-btn"
-			href={resolve(localizeHref('/app/clients') as Path)}
-			aria-label={m.clients_back()}
-			title={m.clients_back()}
-		>
-			<Icon name="chevron-left" />
-		</a>
-		{#if loading}
-			<p>{m.loading()}</p>
-		{:else if !client}
-			<h2>{m.client_not_found()}</h2>
-		{:else}
+	<a
+		class="back-link icon-btn"
+		href={resolve(localizeHref('/app/clients') as Path)}
+		aria-label={m.clients_back()}
+		title={m.clients_back()}
+	>
+		<Icon name="chevron-left" />
+	</a>
+	{#if loading}
+		<p>{m.loading()}</p>
+	{:else if !client}
+		<h2>{m.client_not_found()}</h2>
+	{:else}
+		<header class="stack">
 			<h1>{client.display_name}</h1>
-			<p class="placeholder-slot">{m.clients_block_placeholder()}</p>
-			<form class="stack" onsubmit={save}>
-				<label>
-					{m.client_name()}
-					<input bind:value={displayName} maxlength="80" />
-				</label>
-				{#if error}<p class="error">{error}</p>{/if}
+			<p class="meta">{m.clients_block_placeholder()}</p>
+			<p class="meta">{m.clients_next_session()}: {nextSession ?? '—'}</p>
+		</header>
+		<form class="stack" onsubmit={save}>
+			<label>
+				{m.client_name()}
+				<input bind:value={displayName} maxlength="80" />
+			</label>
+			{#if error}<p class="error">{error}</p>{/if}
+			<div class="row">
 				<button type="submit" disabled={busy}>{m.client_save()}</button>
-			</form>
-			{#if client.status === 'active'}
-				<IconButton
-					icon="archive"
-					label={m.client_archive()}
-					variant="danger"
-					disabled={busy}
-					onclick={() => (confirmArchive = true)}
-				/>
-			{:else}
-				<IconButton
-					icon="archive-restore"
-					label={m.client_restore()}
-					disabled={busy}
-					onclick={() => setStatus('active')}
-				/>
-			{/if}
-		{/if}
-	</section>
+				{#if client.status === 'active'}
+					<IconButton
+						icon="archive"
+						label={m.client_archive()}
+						variant="danger"
+						disabled={busy}
+						onclick={() => (confirmArchive = true)}
+					/>
+				{:else}
+					<IconButton
+						icon="archive-restore"
+						label={m.client_restore()}
+						disabled={busy}
+						onclick={() => setStatus('active')}
+					/>
+				{/if}
+			</div>
+		</form>
+	{/if}
 
 	{#if client}
-		<section class="card stack">
+		<section class="stack">
 			<h2>{m.client_history_dates()}</h2>
 			{#if historyByDate.length === 0}
 				<p class="muted">{m.client_history_empty()}</p>
 			{:else}
 				{#each historyByDate as group (group.date)}
-					<div>
+					<div class="history-block">
 						<strong>{group.date}</strong>
 						<ul>
 							{#each group.rows as row (row.id)}
@@ -241,13 +251,13 @@
 			{/if}
 		</section>
 
-		<section class="card stack">
+		<section class="stack">
 			<h2>{m.client_history_trend()}</h2>
 			{#if historyByMovement.length === 0}
 				<p class="muted">{m.client_history_empty()}</p>
 			{:else}
 				{#each historyByMovement as group (group.movementId)}
-					<div>
+					<div class="history-block">
 						<strong>{movementName(group.movementId)}</strong>
 						<p class="muted">
 							{group.rows
@@ -259,7 +269,7 @@
 			{/if}
 		</section>
 
-		<section class="card stack">
+		<section class="stack">
 			<h2>{m.contraindications_title()}</h2>
 			<p class="muted">{m.contraindications_help()}</p>
 			{#if rules.length === 0}

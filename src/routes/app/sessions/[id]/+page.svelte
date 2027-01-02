@@ -93,6 +93,7 @@
 	let manualScroll = false;
 	let lastTouchY = 0;
 	let expandedSlotId = $state<string | null>(null);
+	let detailsOpen = $state(false);
 	let picker = $state<{ mode: 'add' } | { mode: 'swap'; index: number } | null>(null);
 	const locale = $derived(getLocale());
 	const aiDraft = $derived(page.url.searchParams.get('ai') === '1');
@@ -109,6 +110,17 @@
 
 	function clientName(id: string): string {
 		return clients.find((client) => client.id === id)?.display_name ?? '';
+	}
+
+	function typeLabel(type: SessionDraft['session_type']): string {
+		if (type === 'group') return m.session_type_group();
+		if (type === 'homework') return m.session_type_homework();
+		return m.session_type_one_to_one();
+	}
+
+	function summaryDate(iso: string): string {
+		const [, month, day] = iso.split('-');
+		return `${Number(month)}/${Number(day)}`;
 	}
 
 	function movementById(id: string | null): MovementRecord | null {
@@ -663,39 +675,39 @@
 			{#if aiDraft}
 				<p class="warn">{m.session_ai_draft_help()}</p>
 			{/if}
-			<section class="card stack">
-				<div class="spread">
-					<h2>{m.session_edit_title()}</h2>
-					<span class="muted">
+			<div class="builder-summary">
+				<div>
+					<h1>{m.session_edit_title()}</h1>
+					<p class="summary-line">
+						{summaryDate(draft.performed_on)} · {typeLabel(draft.session_type)} ·
+						{draft.duration_minutes}
+						{m.session_minutes()} · {m.session_athlete_count({
+							count: String(draft.participant_ids.length)
+						})}
+					</p>
+					<p class="meta">
 						{draft.plan_state === 'confirmed' ? m.session_plan_confirmed() : m.session_draft()}
 						{#if draft.created_by_kind === 'agent'}
 							· {m.session_created_by_agent()}
 						{/if}
-					</span>
-				</div>
-				{#if agentEvents[0]}
-					<p class="muted">
-						{m.session_edited_by_agent()} · {agentEvents[0].created_at
-							.slice(0, 16)
-							.replace('T', ' ')}
 					</p>
-				{/if}
-				{#if draft.plan_state === 'draft'}
-					<button type="button" disabled={busy || confirmBlocked} onclick={confirmCurrent}>
-						{m.session_confirm()}
-					</button>
-					{#if confirmBlocked}<p class="warn">{m.session_decision_required()}</p>{/if}
-				{:else}
-					<a
-						class="button"
-						href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
-					>
-						{m.today_start_session()}
-					</a>
-				{/if}
-				{#if saved}<p class="ok">
-						{draft.plan_state === 'confirmed' ? m.session_confirmed() : m.session_saved()}
-					</p>{/if}
+				</div>
+				<IconButton
+					icon="pencil"
+					label={detailsOpen ? m.session_hide_details() : m.session_edit_details()}
+					onclick={() => (detailsOpen = !detailsOpen)}
+				/>
+			</div>
+			{#if agentEvents[0]}
+				<p class="muted">
+					{m.session_edited_by_agent()} · {agentEvents[0].created_at.slice(0, 16).replace('T', ' ')}
+				</p>
+			{/if}
+			{#if confirmBlocked}<p class="warn">{m.session_decision_required()}</p>{/if}
+			{#if saved}<p class="ok">
+					{draft.plan_state === 'confirmed' ? m.session_confirmed() : m.session_saved()}
+				</p>{/if}
+			{#if detailsOpen}
 				<div class="form-grid">
 					<label>
 						{m.session_date()}
@@ -720,17 +732,14 @@
 						<input type="number" min="15" max="240" bind:value={draft.duration_minutes} />
 					</label>
 				</div>
-				<p class="muted">
-					{draft.participant_ids.map((id) => clientName(id)).join(', ')}
-				</p>
-			</section>
+			{/if}
 
 			{#if draft.participant_ids.length > 1}
-				<div class="row participant-switch">
+				<div class="athlete-chips" role="group" aria-label={m.session_clients()}>
 					{#each draft.participant_ids as clientId (clientId)}
 						<button
 							type="button"
-							class={activeClientId === clientId ? '' : 'secondary'}
+							class={['chip', activeClientId === clientId ? 'selected' : '']}
 							onclick={() => (activeClientId = clientId)}
 						>
 							{clientName(clientId)}
@@ -747,7 +756,6 @@
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<div
 						class={[
-							'card',
 							'stack',
 							'slot-card',
 							{
@@ -926,7 +934,7 @@
 
 			{#if draggedSlot}
 				<section
-					class="card stack slot-lift"
+					class="stack slot-lift"
 					style={`left:${liftX}px;top:${liftY}px;width:${liftWidth}px`}
 				>
 					<p class="slot-summary-line">
@@ -940,13 +948,26 @@
 				</section>
 			{/if}
 
-			<div class="row">
+			<div class="builder-actions">
+				{#if draft.plan_state === 'draft'}
+					<button type="button" disabled={busy || confirmBlocked} onclick={confirmCurrent}>
+						{m.session_confirm()}
+					</button>
+				{:else}
+					<a
+						class="button"
+						href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
+					>
+						<Icon name="play" size={18} />
+						{m.today_start_session()}
+					</a>
+				{/if}
 				<IconButton
 					icon="plus"
 					label={m.session_add_slot()}
 					onclick={() => (picker = { mode: 'add' })}
 				/>
-				<button type="submit" disabled={busy}>{m.session_save()}</button>
+				<button type="submit" class="secondary" disabled={busy}>{m.session_save()}</button>
 			</div>
 			{#if autosaved}<p class="ok">{m.session_autosaved()}</p>{/if}
 			{#if error}<p class="error">{error}</p>{/if}

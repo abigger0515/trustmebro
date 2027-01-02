@@ -2,8 +2,6 @@
 	import '@fontsource/noto-sans-tc/400.css';
 	import '@fontsource/noto-sans-tc/500.css';
 	import '@fontsource/noto-sans-tc/700.css';
-	import '@fontsource/noto-serif-tc/600.css';
-	import '@fontsource/noto-serif-tc/700.css';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { initAuth } from '#lib/auth.svelte.js';

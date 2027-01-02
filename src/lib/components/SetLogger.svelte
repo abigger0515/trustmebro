@@ -17,7 +17,6 @@
 		type SessionLogSnapshot
 	} from '#lib/logging.js';
 	import type { MovementPattern, MovementRecord } from '#lib/movements.js';
-	import { patternLabel } from '#lib/pattern-labels.js';
 	import type { LogView } from '#lib/prefs.js';
 	import type { SetLogRecord } from '#lib/set-logs.js';
 	import IconButton from '#lib/components/IconButton.svelte';
@@ -100,7 +99,6 @@
 
 <section class="stack logger">
 	<div>
-		<p class="muted">{patternLabel(pattern)}</p>
 		<h2>{slotMovement ? movementLabel(slotMovement, locale) : m.session_movement()}</h2>
 	</div>
 
@@ -172,25 +170,34 @@
 						focusParticipantId === athlete.participantId ? 'focus-target' : ''
 					]}
 				>
-					<div class="spread">
-						<strong>{m.session_set_n({ n: draft.set_number })}</strong>
-						<span class="muted">
-							{m.log_planned({ value: plannedLabel(athlete, draft) || '—' })}
-						</span>
-					</div>
+					<p class="meta">
+						{m.session_set_n({ n: draft.set_number })} · {m.log_planned({
+							value: plannedLabel(athlete, draft) || '—'
+						})}
+					</p>
 
-					<div class="set-line">
-						{#if draft.load_type === 'band'}
-							<label>
-								{m.session_band()}
-								<input
-									value={draft.band_label ?? ''}
-									oninput={(event) => onEdit(draft, { band_label: event.currentTarget.value })}
-								/>
-							</label>
-						{:else if draft.load_type === 'time'}
-							<label>
-								{m.session_seconds()}
+					{#if draft.load_type === 'band'}
+						<label>
+							{m.session_band()}
+							<input
+								value={draft.band_label ?? ''}
+								oninput={(event) => onEdit(draft, { band_label: event.currentTarget.value })}
+							/>
+						</label>
+					{:else}
+						<div class="lift-readout" aria-hidden="true">
+							<strong>
+								{draft.load_type === 'time'
+									? formatDraftNumber(draft.duration_seconds) || '—'
+									: draft.load_type === 'BW' && (draft.load_kg === 0 || draft.load_kg === null)
+										? '0'
+										: formatDraftNumber(draft.load_kg) || '—'}
+							</strong>
+							<span>×</span>
+							<strong>{formatDraftNumber(draft.reps) || '—'}</strong>
+						</div>
+						<div class="lift-steppers">
+							{#if draft.load_type === 'time'}
 								<div class="stepper">
 									<button
 										type="button"
@@ -205,6 +212,7 @@
 									</button>
 									<input
 										inputmode="numeric"
+										aria-label={m.session_seconds()}
 										value={formatDraftNumber(draft.duration_seconds)}
 										oninput={(event) =>
 											onEdit(draft, {
@@ -223,10 +231,7 @@
 										+
 									</button>
 								</div>
-							</label>
-						{:else}
-							<label>
-								{draft.load_type === 'BW' ? m.log_bodyweight() : m.session_load()}
+							{:else}
 								<div class="stepper">
 									<button
 										type="button"
@@ -239,6 +244,7 @@
 									</button>
 									<input
 										inputmode="decimal"
+										aria-label={draft.load_type === 'BW' ? m.log_bodyweight() : m.session_load()}
 										value={draft.load_type === 'BW' &&
 										(draft.load_kg === 0 || draft.load_kg === null)
 											? '0'
@@ -255,10 +261,7 @@
 										+
 									</button>
 								</div>
-							</label>
-						{/if}
-						<label>
-							{m.session_reps()}
+							{/if}
 							<div class="stepper">
 								<button
 									type="button"
@@ -270,6 +273,7 @@
 								</button>
 								<input
 									inputmode="numeric"
+									aria-label={m.session_reps()}
 									value={formatDraftNumber(draft.reps)}
 									oninput={(event) =>
 										onEdit(draft, { reps: parseDraftNumber(event.currentTarget.value) })}
@@ -283,8 +287,8 @@
 									+
 								</button>
 							</div>
-						</label>
-					</div>
+						</div>
+					{/if}
 
 					<button
 						type="button"
@@ -339,9 +343,9 @@
 	{#if history.length > 0}
 		<aside class="history-pane stack desktop-only">
 			<h3>{m.client_history_trend()}</h3>
-			<ul class="list">
+			<ul class="flat-list">
 				{#each history as line, index (index)}
-					<li class="invalid-row">{line}</li>
+					<li class="flat-row meta">{line}</li>
 				{/each}
 			</ul>
 		</aside>

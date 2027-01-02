@@ -13,6 +13,8 @@ export const ICON_NAMES = [
 	'list',
 	'log-out',
 	'minus',
+	'pencil',
+	'play',
 	'monitor',
 	'moon',
 	'plus',
@@ -48,6 +50,9 @@ export const ICON_PATHS: Record<IconName, string> = {
 	'log-out':
 		'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
 	minus: '<path d="M5 12h14"/>',
+	pencil:
+		'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+	play: '<polygon points="6 3 20 12 6 21 6 3"/>',
 	monitor:
 		'<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
 	moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
