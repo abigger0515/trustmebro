@@ -46,6 +46,7 @@
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
+		"@fontsource/noto-sans-tc": "^6.0.2",
 		"@supabase/supabase-js": "^2.121.0"
 	}
 }

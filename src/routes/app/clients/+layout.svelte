@@ -64,7 +64,7 @@
 			{:else if error}
 				<p class="error">{error}</p>
 			{:else if clients.length === 0}
-				<section class="card"><p>{m.clients_empty()}</p></section>
+				<section class="empty-panel"><p>{m.clients_empty()}</p></section>
 			{:else}
 				<ul class="list phone-list">
 					{#each clients as client (client.id)}
@@ -73,13 +73,12 @@
 								href={resolve(localizeHref(`/app/clients/${client.id}`) as Path)}
 								aria-current={selectedId === client.id ? 'page' : undefined}
 							>
-								<span>
+								<span class="client-status">
 									<strong>{client.display_name}</strong>
-									<span class="muted block">{m.clients_block_placeholder()}</span>
-								</span>
-								<span class="client-row-meta muted">
-									<span>{m.clients_last_session()}: {dates[client.id]?.last ?? '—'}</span>
-									<span>{m.clients_next_session()}: {dates[client.id]?.next ?? '—'}</span>
+									<span class="meta">
+										{m.clients_block_placeholder()}
+										· {m.clients_next_session()}: {dates[client.id]?.next ?? '—'}
+									</span>
 								</span>
 							</a>
 						</li>

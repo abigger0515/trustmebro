@@ -42,8 +42,8 @@ insert into public.coaches (id, profile_id, display_name, default_currency) valu
   ('bbbbbbbb-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Coach B', 'USD');
 
 insert into public.clients (id, coach_id, display_name, status) values
-  ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Athlete A', 'active'),
-  ('bbbbbbbb-1111-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Athlete B', 'active');
+  ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Athlete #1', 'active'),
+  ('bbbbbbbb-1111-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Athlete #2', 'active');
 
 -- Coach A can read only their own workspace and clients.
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true);
@@ -63,12 +63,12 @@ select results_eq(
 
 select results_eq(
   $$ select display_name from public.clients order by display_name $$,
-  $$ values ('Athlete A') $$,
+  $$ values ('Athlete #1') $$,
   'coach A sees only their own clients'
 );
 
 select is_empty(
-  $$ select id from public.clients where display_name = 'Athlete B' $$,
+  $$ select id from public.clients where display_name = 'Athlete #2' $$,
   'coach A cannot read coach B clients'
 );
 
@@ -98,11 +98,11 @@ select lives_ok(
 select results_eq(
   $$
     update public.clients
-    set display_name = 'Athlete A edited'
-    where display_name = 'Athlete A'
+    set display_name = 'Athlete #1 edited'
+    where display_name = 'Athlete #1'
     returning display_name
   $$,
-  $$ values ('Athlete A edited') $$,
+  $$ values ('Athlete #1 edited') $$,
   'coach A can edit their own client'
 );
 
@@ -110,7 +110,7 @@ select is_empty(
   $$
     update public.clients
     set display_name = 'Hacked'
-    where display_name = 'Athlete B'
+    where display_name = 'Athlete #2'
     returning id
   $$,
   'coach A cannot edit coach B clients'
@@ -120,7 +120,7 @@ select results_eq(
   $$
     update public.clients
     set status = 'archived'
-    where display_name = 'Athlete A edited'
+    where display_name = 'Athlete #1 edited'
     returning status
   $$,
   $$ values ('archived') $$,
@@ -152,7 +152,7 @@ set local role authenticated;
 
 select results_eq(
   $$ select display_name from public.clients order by display_name $$,
-  $$ values ('Athlete B') $$,
+  $$ values ('Athlete #2') $$,
   'coach B sees only their own clients'
 );
 

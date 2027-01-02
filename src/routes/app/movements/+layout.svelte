@@ -81,7 +81,7 @@
 				{:else if movementLibrary.error}
 					<p class="error">{m.error_generic()}</p>
 				{:else if visible.length === 0}
-					<section class="card"><p>{m.movements_empty()}</p></section>
+					<section class="empty-panel"><p>{m.movements_empty()}</p></section>
 				{:else}
 					<ul class="list phone-list">
 						{#each visible as movement (movement.id)}
@@ -90,11 +90,12 @@
 									href={resolve(localizeHref(`/app/movements/${movement.id}`) as Path)}
 									aria-current={selectedId === movement.id ? 'page' : undefined}
 								>
-									<span>
+									<span class="client-status">
 										<strong>{movementLabel(movement, locale)}</strong>
-									</span>
-									<span class="muted">
-										{movement.active ? m.movement_active() : m.movement_inactive()}
+										<span class="meta">
+											{patternLabel(movement.pattern)} ·
+											{movement.active ? m.movement_active() : m.movement_inactive()}
+										</span>
 									</span>
 								</a>
 							</li>

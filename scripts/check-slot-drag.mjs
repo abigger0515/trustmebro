@@ -5,8 +5,8 @@ const SESSION = '11111111-cccc-0000-0000-000000000001';
 
 async function signIn(page) {
 	await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-	await page.getByText(/Coach sign-in|教練登入/).waitFor({ timeout: 30000 });
-	await page.getByRole('button', { name: /Continue as local coach|以本機教練身分繼續/ }).click();
+	await page.getByText(/Sign in|登入/).waitFor({ timeout: 30000 });
+	await page.getByRole('button', { name: /^(Coach|教練)$/ }).click();
 	await page.waitForURL(/\/app/, { timeout: 20000 });
 }
 
@@ -14,7 +14,7 @@ async function openBuilder(page) {
 	await page.goto(`${BASE}/app/sessions/${SESSION}`, { waitUntil: 'networkidle' });
 	await page.locator('.slot-card').first().waitFor({ timeout: 30000 });
 	while ((await page.locator('.slot-card').count()) < 3) {
-		await page.getByRole('button', { name: 'Add slot' }).click();
+		await page.getByRole('button', { name: /Add slot|新增欄位/ }).click();
 		await page.locator('.picker-list button').nth(1).click();
 		await page.waitForTimeout(250);
 		if ((await page.locator('.slot-card.slot-expanded').count()) > 0) {

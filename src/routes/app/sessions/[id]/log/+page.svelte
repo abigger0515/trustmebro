@@ -331,19 +331,18 @@
 </svelte:head>
 
 <section class="stack log-page">
-	<a
-		class="back-link icon-btn"
-		href={resolve(localizeHref('/app') as Path)}
-		aria-label={m.log_back_today()}
-		title={m.log_back_today()}
-	>
-		<Icon name="chevron-left" />
-	</a>
-
 	{#if loading}
 		<p>{m.loading()}</p>
 	{:else if error}
-		<section class="card stack">
+		<a
+			class="back-link icon-btn"
+			href={resolve(localizeHref('/app') as Path)}
+			aria-label={m.log_back_today()}
+			title={m.log_back_today()}
+		>
+			<Icon name="chevron-left" />
+		</a>
+		<section class="empty-panel">
 			<p class="error">{error}</p>
 			{#if error === m.log_not_confirmed()}
 				<a class="button" href={resolve(localizeHref(`/app/sessions/${sessionId}`) as Path)}>
@@ -353,34 +352,46 @@
 		</section>
 	{:else if sessionState && activeSlot}
 		<div class="spread page-head log-head">
-			<div>
-				<h1>{m.log_session_title()}</h1>
-				<p class="muted">{sessionState.snapshot.session.performed_on}</p>
+			<div class="row">
+				<a
+					class="back-link icon-btn"
+					href={resolve(localizeHref('/app') as Path)}
+					aria-label={m.log_back_today()}
+					title={m.log_back_today()}
+				>
+					<Icon name="chevron-left" />
+				</a>
+				<div>
+					<h1>{m.log_session_title()}</h1>
+					<p class="meta">{sessionState.snapshot.session.performed_on}</p>
+				</div>
 			</div>
-			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
 		</div>
 
-		<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
-			<button
-				type="button"
-				class={['icon-btn', { selected: view === 'focus' }]}
-				aria-label={m.log_view_focus()}
-				title={m.log_view_focus()}
-				aria-pressed={view === 'focus'}
-				onclick={() => chooseView('focus')}
-			>
-				<Icon name="scan" filled={view === 'focus'} />
-			</button>
-			<button
-				type="button"
-				class={['icon-btn', { selected: view === 'all' }]}
-				aria-label={m.log_view_all()}
-				title={m.log_view_all()}
-				aria-pressed={view === 'all'}
-				onclick={() => chooseView('all')}
-			>
-				<Icon name="list" filled={view === 'all'} />
-			</button>
+		<div class="log-tools">
+			<p class="sync-pill" data-status={syncStatus}>{statusText()}</p>
+			<div class="segmented" role="group" aria-label={m.log_view_toggle()}>
+				<button
+					type="button"
+					class={['icon-btn', { selected: view === 'focus' }]}
+					aria-label={m.log_view_focus()}
+					title={m.log_view_focus()}
+					aria-pressed={view === 'focus'}
+					onclick={() => chooseView('focus')}
+				>
+					<Icon name="scan" filled={view === 'focus'} />
+				</button>
+				<button
+					type="button"
+					class={['icon-btn', { selected: view === 'all' }]}
+					aria-label={m.log_view_all()}
+					title={m.log_view_all()}
+					aria-pressed={view === 'all'}
+					onclick={() => chooseView('all')}
+				>
+					<Icon name="list" filled={view === 'all'} />
+				</button>
+			</div>
 		</div>
 
 		<div class="slot-switch">
@@ -396,7 +407,7 @@
 		</div>
 
 		{#if sessionState.conflicts.some((conflict) => conflict.status === 'open')}
-			<section class="card stack">
+			<section class="stack">
 				<h2>{m.log_status_conflict()}</h2>
 				{#each sessionState.conflicts.filter((conflict) => conflict.status === 'open') as conflict (conflict.id)}
 					<div class="warn stack">

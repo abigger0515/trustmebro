@@ -16,6 +16,7 @@ Clients often need to trust their coach more than they need a detailed explanati
 
 - [Product specification](docs/PRODUCT.md)
 - [Technical proposal](docs/TECH.md)
+- [Visual design system](docs/DESIGN.md)
 
 The Product Owner chose this stack on 2026-12-29:
 
