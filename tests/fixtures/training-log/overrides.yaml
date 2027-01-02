@@ -1,0 +1,10 @@
+log:
+  - line: 13
+    movement: Barbell Bench Press
+  - line: 4
+    notes: carry-forward checked
+payments:
+  - line: 6
+    exclude: true
+movements:
+  Mystery Press: Barbell Bench Press

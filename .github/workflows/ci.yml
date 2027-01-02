@@ -33,6 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       # Supabase binds host ports 54321-54327. Those ports sit inside Linux's
       # default ephemeral range (32768-60999), so an outbound runner connection
       # can take one as a source port and Docker then fails with
@@ -60,4 +65,6 @@ jobs:
           done
           supabase start
       - run: supabase test db
+      - name: Training log import idempotent rerun
+        run: bash scripts/training-log-import/check-idempotent-rerun.sh
       - run: supabase stop --no-backup

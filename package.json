@@ -20,6 +20,7 @@
 		"test": "npm run test:unit -- --run",
 		"test:drag": "node scripts/check-slot-drag.mjs",
 		"test:db": "supabase test db",
+		"import:training-log": "tsx scripts/training-log-import/cli.ts",
 		"supabase:start": "supabase start",
 		"supabase:stop": "supabase stop",
 		"supabase:reset": "supabase db reset"
@@ -40,10 +41,12 @@
 		"supabase": "^3.8.0",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
+		"tsx": "^4.23.18",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.72.2",
 		"vite": "^8.3.8",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.0",
+		"yaml": "^2.9.1"
 	},
 	"dependencies": {
 		"@fontsource/noto-sans-tc": "^6.0.2",
