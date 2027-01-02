@@ -37,6 +37,9 @@ export type MovementRecord = {
 	notes: string;
 	created_at: string;
 	updated_at: string;
+	is_default?: boolean;
+	hidden?: boolean;
+	source?: string;
 };
 
 export type MovementDraft = {
@@ -167,6 +170,13 @@ export function parsePattern(value: string): MovementPattern | null {
 	const raw = value.trim();
 	if (!raw) return null;
 	return PATTERN_ALIASES[raw] ?? PATTERN_ALIASES[normalizeKey(raw)] ?? null;
+}
+
+export function loadTypeFromEquipment(equipment: string): LoadType {
+	const key = equipment.trim().toLowerCase();
+	if (key === 'bodyweight') return 'BW';
+	if (key === 'band') return 'band';
+	return 'kg';
 }
 
 export function parseLoadType(value: string): LoadType | null {
@@ -300,10 +310,12 @@ export function filterMovements(
 		pattern?: string;
 		loadType?: string;
 		includeInactive?: boolean;
+		includeHidden?: boolean;
 	} = {}
 ): MovementRecord[] {
 	return movements.filter((movement) => {
 		if (!options.includeInactive && !movement.active) return false;
+		if (!options.includeHidden && movement.hidden) return false;
 		if (options.pattern && movement.pattern !== options.pattern) return false;
 		if (options.loadType && movement.load_type !== options.loadType) return false;
 		return matchesMovementQuery(movement, options.query ?? '');
@@ -311,7 +323,11 @@ export function filterMovements(
 }
 
 export function selectableMovements(movements: MovementRecord[]): MovementRecord[] {
-	return movements.filter((movement) => movement.active);
+	return movements.filter((movement) => movement.active && !movement.hidden);
+}
+
+export function customMovements(movements: MovementRecord[]): MovementRecord[] {
+	return movements.filter((movement) => !movement.is_default);
 }
 
 export function movementLabel(

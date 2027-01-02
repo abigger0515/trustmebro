@@ -26,8 +26,22 @@
 		sessionNeedsDecision,
 		type ContraindicationRecord
 	} from '#lib/contraindications.js';
-	import { movementLabel, MOVEMENT_PATTERNS, type MovementRecord } from '#lib/movements.js';
+	import {
+		movementLabel,
+		MOVEMENT_PATTERNS,
+		type MovementPattern,
+		type MovementRecord
+	} from '#lib/movements.js';
 	import { patternLabel } from '#lib/pattern-labels.js';
+	import {
+		ADD_SLOT_PATTERNS,
+		createPendingSlot,
+		defaultMovementForPendingSlot,
+		formatLastPatternLoad,
+		lastPatternResult,
+		movementsForPendingPattern,
+		pendingSlotBlocksPlan
+	} from '#lib/pending-slot.js';
 	import {
 		applyParticipantMovement,
 		applySlotMovement,
@@ -36,8 +50,6 @@
 	import {
 		DEFAULT_SET_COUNT,
 		effectiveMovementId,
-		emptySets,
-		newSlotId,
 		reorderSlots,
 		resizeSets,
 		SESSION_TYPES,
@@ -48,6 +60,7 @@
 	import type { SetLogRecord } from '#lib/set-logs.js';
 	import {
 		isSlotDragControl,
+		isSlotMovementName,
 		keyboardReorderDelta,
 		LONG_PRESS_MS,
 		MOUSE_DRAG_THRESHOLD_PX,
@@ -87,6 +100,7 @@
 		pointerType: string;
 		card: HTMLElement;
 		allowDrag: boolean;
+		openSwap: boolean;
 	} | null = null;
 	let grabOffsetX = 0;
 	let grabOffsetY = 0;
@@ -95,10 +109,15 @@
 	let expandedSlotId = $state<string | null>(null);
 	let detailsOpen = $state(false);
 	let picker = $state<{ mode: 'add' } | { mode: 'swap'; index: number } | null>(null);
+	let pendingSlotIds = $state<string[]>([]);
 	const locale = $derived(getLocale());
 	const aiDraft = $derived(page.url.searchParams.get('ai') === '1');
+	const pendingBlocked = $derived(pendingSlotBlocksPlan(pendingSlotIds));
 	const confirmBlocked = $derived(
-		draft ? sessionNeedsDecision(draft.slots, rulesByClient, movements) : false
+		pendingBlocked || (draft ? sessionNeedsDecision(draft.slots, rulesByClient, movements) : false)
+	);
+	const addPatterns = $derived(
+		ADD_SLOT_PATTERNS.filter((pattern) => movementsForPendingPattern(movements, pattern).length > 0)
 	);
 	const displaySlots = $derived.by(() => {
 		if (!draft) return [];
@@ -198,6 +217,18 @@
 		expandedSlotId = expandedSlotId === slotId ? null : slotId;
 	}
 
+	function openSwapPicker(slotId: string) {
+		if (!draft) return;
+		const index = draft.slots.findIndex((slot) => slot.id === slotId);
+		if (index < 0) return;
+		picker = { mode: 'swap', index };
+	}
+
+	function slotMovementName(slot: SlotDraft): string {
+		const movement = slotEffectiveMovement(slot);
+		return movement ? movementLabel(movement, locale) : m.session_movement();
+	}
+
 	function lastResultLabel(slot: SlotDraft): string {
 		const last = slotLastResult(slot);
 		if (!last) return '';
@@ -228,6 +259,7 @@
 			draft = sessionDraft;
 			clients = clientRows;
 			movements = movementRows;
+			pendingSlotIds = [];
 			activeClientId = sessionDraft?.participant_ids[0] ?? '';
 			if (sessionDraft) {
 				logs = await listSetLogsForClients(sessionDraft.participant_ids);
@@ -275,6 +307,7 @@
 	async function autosave(snapshot: string) {
 		if (!draft || !authState.coach) return;
 		if (JSON.stringify(draft) !== snapshot) return;
+		if (pendingSlotBlocksPlan(pendingSlotIds)) return;
 		if (sessionNeedsDecision(draft.slots, rulesByClient, movements)) return;
 		try {
 			await savePlannedSession(authState.coach.id, page.params.id ?? '', draft);
@@ -469,7 +502,8 @@
 	function onCardPointerDown(event: PointerEvent, slotId: string) {
 		if (draggedId) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		const allowDrag = !isSlotDragControl(event.target);
+		const openSwap = isSlotMovementName(event.target);
+		const allowDrag = openSwap || !isSlotDragControl(event.target);
 		if (!allowDrag && event.pointerType === 'mouse') return;
 		const card = event.currentTarget as HTMLElement;
 		pendingPress = {
@@ -479,7 +513,8 @@
 			startY: event.clientY,
 			pointerType: event.pointerType,
 			card,
-			allowDrag
+			allowDrag,
+			openSwap
 		};
 		manualScroll = false;
 		lastTouchY = event.clientY;
@@ -533,8 +568,12 @@
 		const wasDragging = Boolean(draggedId);
 		const scrolled = manualScroll;
 		finishDrop();
-		if (!cancelled && !wasDragging && press && !scrolled && press.allowDrag) {
-			toggleExpanded(press.slotId);
+		if (!cancelled && !wasDragging && press && !scrolled) {
+			if (press.openSwap) {
+				openSwapPicker(press.slotId);
+			} else if (press.allowDrag) {
+				toggleExpanded(press.slotId);
+			}
 		}
 	}
 
@@ -557,34 +596,75 @@
 		if (index >= 0) moveSlot(index, delta);
 	}
 
-	function addSlotWithMovement(movementId: string) {
+	function isPendingSlot(slotId: string): boolean {
+		return pendingSlotIds.includes(slotId);
+	}
+
+	function pendingHint(slot: SlotDraft) {
+		return lastPatternResult({
+			logs,
+			movements,
+			clientId: slotClientId(slot) || activeClientId,
+			pattern: slot.pattern
+		});
+	}
+
+	function pendingHintLabel(slot: SlotDraft): string {
+		const hint = pendingHint(slot);
+		if (!hint) return '';
+		return m.session_last_pattern({
+			movement: movementLabel(hint.movement, locale),
+			load: formatLastPatternLoad(hint.result),
+			reps: String(hint.result.reps ?? '')
+		});
+	}
+
+	function pendingMovements(slot: SlotDraft): MovementRecord[] {
+		return movementsForPendingPattern(movements, slot.pattern, slot.movement_id);
+	}
+
+	function appendPendingSlot(pattern: MovementPattern, movement: MovementRecord | null) {
 		if (!draft) return;
+		const nextIndex = draft.slots.length;
+		const slot = createPendingSlot({
+			pattern,
+			participantIds: draft.participant_ids,
+			position: nextIndex + 1
+		});
+		draft = { ...draft, slots: [...draft.slots, slot] };
+		if (movement) onMovementChange(nextIndex, movement.id);
+		pendingSlotIds = [...pendingSlotIds, slot.id];
+		expandedSlotId = slot.id;
+		picker = null;
+		saved = false;
+		error = null;
+	}
+
+	function addSlotForPattern(pattern: MovementPattern) {
+		appendPendingSlot(pattern, defaultMovementForPendingSlot(pattern, movements));
+	}
+
+	function addSlotWithMovement(movementId: string) {
 		const movement = movementById(movementId);
 		if (!movement) return;
-		const nextIndex = draft.slots.length;
-		draft = {
-			...draft,
-			slots: [
-				...draft.slots,
-				{
-					id: newSlotId(),
-					position: nextIndex + 1,
-					pattern: movement.pattern,
-					movement_id: null,
-					set_count: DEFAULT_SET_COUNT,
-					participants: draft.participant_ids.map((client_id) => ({
-						client_id,
-						movement_id: null,
-						contraindication_decision: 'none',
-						sets: emptySets(DEFAULT_SET_COUNT)
-					}))
-				}
-			]
-		};
-		onMovementChange(nextIndex, movementId);
-		picker = null;
-		expandedSlotId = draft.slots[nextIndex]?.id ?? null;
+		appendPendingSlot(movement.pattern, movement);
+	}
+
+	function applyPendingHint(index: number) {
+		if (!draft) return;
+		const slot = draft.slots[index];
+		const hint = slot ? pendingHint(slot) : null;
+		if (!hint) return;
+		onMovementChange(index, hint.movement.id);
+	}
+
+	function confirmPendingSlot(slotId: string) {
+		const slot = draft?.slots.find((item) => item.id === slotId);
+		if (!slot?.movement_id) return;
+		pendingSlotIds = pendingSlotIds.filter((id) => id !== slotId);
+		if (expandedSlotId === slotId) expandedSlotId = null;
 		saved = false;
+		error = null;
 	}
 
 	function pickMovement(movementId: string) {
@@ -606,13 +686,20 @@
 				.filter((_, slotIndex) => slotIndex !== index)
 				.map((slot, slotIndex) => ({ ...slot, position: slotIndex + 1 }))
 		};
-		if (removedId && expandedSlotId === removedId) expandedSlotId = null;
+		if (removedId) {
+			pendingSlotIds = pendingSlotIds.filter((id) => id !== removedId);
+			if (expandedSlotId === removedId) expandedSlotId = null;
+		}
 		saved = false;
 	}
 
 	async function save(event: Event) {
 		event.preventDefault();
 		if (!draft || !authState.coach) return;
+		if (pendingSlotBlocksPlan(pendingSlotIds)) {
+			error = m.session_pending_required();
+			return;
+		}
 		if (sessionNeedsDecision(draft.slots, rulesByClient, movements)) {
 			error = m.session_decision_required();
 			return;
@@ -633,6 +720,10 @@
 
 	async function confirmCurrent() {
 		if (!draft || !authState.coach) return;
+		if (pendingSlotBlocksPlan(pendingSlotIds)) {
+			error = m.session_pending_required();
+			return;
+		}
 		if (sessionNeedsDecision(draft.slots, rulesByClient, movements)) {
 			error = m.session_decision_required();
 			return;
@@ -657,7 +748,7 @@
 	<title>{m.session_edit_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<section class="stack">
+<section class="stack builder-page">
 	<a
 		class="back-link icon-btn"
 		href={resolve(localizeHref('/app/sessions') as Path)}
@@ -703,7 +794,10 @@
 					{m.session_edited_by_agent()} · {agentEvents[0].created_at.slice(0, 16).replace('T', ' ')}
 				</p>
 			{/if}
-			{#if confirmBlocked}<p class="warn">{m.session_decision_required()}</p>{/if}
+			{#if pendingBlocked}<p class="warn">{m.session_pending_required()}</p>{/if}
+			{#if draft && sessionNeedsDecision(draft.slots, rulesByClient, movements)}<p class="warn">
+					{m.session_decision_required()}
+				</p>{/if}
 			{#if saved}<p class="ok">
 					{draft.plan_state === 'confirmed' ? m.session_confirmed() : m.session_saved()}
 				</p>{/if}
@@ -760,18 +854,66 @@
 							'slot-card',
 							{
 								placeholder: draggedId === slot.id,
-								'slot-collapsed': expandedSlotId !== slot.id,
-								'slot-expanded': expandedSlotId === slot.id
+								'slot-pending': isPendingSlot(slot.id),
+								'slot-collapsed': !isPendingSlot(slot.id) && expandedSlotId !== slot.id,
+								'slot-expanded': !isPendingSlot(slot.id) && expandedSlotId === slot.id
 							}
 						]}
 						data-slot-index={index}
 						role="group"
 						tabindex="0"
-						aria-label={`${slotEffectiveMovement(slot) ? movementLabel(slotEffectiveMovement(slot)!, locale) : m.session_movement()}. ${slotPlanLabel(slot)}${slotSummary(slot).varies ? ' +' : ''}. ${patternLabel(slot.pattern)}. ${expandedSlotId === slot.id ? m.session_collapse_slot() : m.session_expand_slot()}. ${m.session_reorder_slot()}`}
-						onpointerdown={(event) => onCardPointerDown(event, slot.id)}
-						onkeydown={(event) => onCardKey(event, slot.id)}
+						aria-label={isPendingSlot(slot.id)
+							? `${m.session_pending_slot()}. ${patternLabel(slot.pattern)}.`
+							: `${slotEffectiveMovement(slot) ? movementLabel(slotEffectiveMovement(slot)!, locale) : m.session_movement()}. ${slotPlanLabel(slot)}${slotSummary(slot).varies ? ' +' : ''}. ${patternLabel(slot.pattern)}. ${expandedSlotId === slot.id ? m.session_collapse_slot() : m.session_expand_slot()}. ${m.session_reorder_slot()}`}
+						onpointerdown={(event) => {
+							if (!isPendingSlot(slot.id)) onCardPointerDown(event, slot.id);
+						}}
+						onkeydown={(event) => {
+							if (!isPendingSlot(slot.id)) onCardKey(event, slot.id);
+						}}
 					>
-						{#if draggedId === slot.id}
+						{#if isPendingSlot(slot.id)}
+							<div class="slot-pending-head">
+								<p class="muted">
+									{m.session_pending_slot()} · {patternLabel(slot.pattern)}
+								</p>
+								<IconButton
+									icon="check"
+									label={m.session_confirm_slot()}
+									disabled={!slot.movement_id}
+									onclick={() => confirmPendingSlot(slot.id)}
+								/>
+							</div>
+							<label>
+								{m.session_movement()}
+								<select
+									value={slot.movement_id ?? ''}
+									onchange={(event) => onMovementChange(index, event.currentTarget.value)}
+								>
+									{#each pendingMovements(slot) as movement (movement.id)}
+										<option value={movement.id}>{movementLabel(movement, locale)}</option>
+									{/each}
+								</select>
+							</label>
+							{#if pendingHint(slot)}
+								<button
+									type="button"
+									class="last-pattern-hint"
+									aria-label={m.session_apply_last_pattern()}
+									title={m.session_apply_last_pattern()}
+									onclick={() => applyPendingHint(index)}
+								>
+									{pendingHintLabel(slot)}
+								</button>
+							{/if}
+							<IconButton
+								icon="trash-2"
+								label={m.session_remove_slot()}
+								variant="danger"
+								disabled={draft.slots.length <= 1}
+								onclick={() => removeSlot(index)}
+							/>
+						{:else if draggedId === slot.id}
 							<div class="slot-summary">
 								<p class="slot-summary-line">
 									<strong>
@@ -786,11 +928,17 @@
 							<div class="spread slot-summary">
 								<div>
 									<p class="slot-summary-line">
-										<strong>
-											{slotEffectiveMovement(slot)
-												? movementLabel(slotEffectiveMovement(slot)!, locale)
-												: m.session_movement()}
-										</strong>
+										<button
+											type="button"
+											class="slot-movement-name"
+											aria-label={m.session_swap_movement()}
+											title={m.session_swap_movement()}
+											onclick={(event) => {
+												if (event.detail === 0) openSwapPicker(slot.id);
+											}}
+										>
+											<strong>{slotMovementName(slot)}</strong>
+										</button>
 										<span>{slotPlanLabel(slot)}</span>
 										{#if slotSummary(slot).varies}
 											<span class="slot-varies" title={m.session_slot_varies()}>+</span>
@@ -850,7 +998,7 @@
 										</select>
 									</label>
 
-									{#if slotParticipant(slot) && slot.movement_id}
+									{#if slotParticipant(slot) && slotEffectiveMovement(slot)}
 										{#if slotLastResult(slot)}
 											<p class="ok">{lastResultLabel(slot)}</p>
 										{:else}
@@ -948,26 +1096,46 @@
 				</section>
 			{/if}
 
-			<div class="builder-actions">
-				{#if draft.plan_state === 'draft'}
-					<button type="button" disabled={busy || confirmBlocked} onclick={confirmCurrent}>
-						{m.session_confirm()}
-					</button>
-				{:else}
-					<a
-						class="button"
-						href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
-					>
-						<Icon name="play" size={18} />
-						{m.today_start_session()}
-					</a>
-				{/if}
+			<div class="add-slot-row" role="group" aria-label={m.session_add_slot()}>
 				<IconButton
-					icon="plus"
-					label={m.session_add_slot()}
+					icon="search"
+					label={m.session_search_movements()}
 					onclick={() => (picker = { mode: 'add' })}
 				/>
-				<button type="submit" class="secondary" disabled={busy}>{m.session_save()}</button>
+				<div class="add-slot-patterns">
+					{#each addPatterns as pattern (pattern)}
+						<button type="button" class="chip" onclick={() => addSlotForPattern(pattern)}>
+							{patternLabel(pattern)}
+						</button>
+					{/each}
+				</div>
+			</div>
+
+			<div class="builder-footer">
+				{#if pendingBlocked}<p class="warn">{m.session_pending_required()}</p>{/if}
+				<div class="builder-actions">
+					{#if draft.plan_state === 'draft'}
+						<button type="button" disabled={busy || confirmBlocked} onclick={confirmCurrent}>
+							{m.session_confirm()}
+						</button>
+					{:else if pendingBlocked}
+						<button type="button" disabled>
+							<Icon name="play" size={18} />
+							{m.today_start_session()}
+						</button>
+					{:else}
+						<a
+							class="button"
+							href={resolve(localizeHref(`/app/sessions/${page.params.id}/log`) as Path)}
+						>
+							<Icon name="play" size={18} />
+							{m.today_start_session()}
+						</a>
+					{/if}
+					<button type="submit" class="secondary" disabled={busy || pendingBlocked}>
+						{m.session_save()}
+					</button>
+				</div>
 			</div>
 			{#if autosaved}<p class="ok">{m.session_autosaved()}</p>{/if}
 			{#if error}<p class="error">{error}</p>{/if}

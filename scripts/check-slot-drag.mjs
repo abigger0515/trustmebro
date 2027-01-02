@@ -14,8 +14,8 @@ async function openBuilder(page) {
 	await page.goto(`${BASE}/app/sessions/${SESSION}`, { waitUntil: 'networkidle' });
 	await page.locator('.slot-card').first().waitFor({ timeout: 30000 });
 	while ((await page.locator('.slot-card').count()) < 3) {
-		await page.getByRole('button', { name: /Add slot|新增欄位/ }).click();
-		await page.locator('.picker-list button').nth(1).click();
+		await page.locator('.add-slot-row .chip').first().click();
+		await page.getByRole('button', { name: /Confirm slot|確認欄位/ }).click();
 		await page.waitForTimeout(250);
 		if ((await page.locator('.slot-card.slot-expanded').count()) > 0) {
 			await page.locator('.slot-card.slot-expanded .slot-summary').click();
@@ -112,13 +112,20 @@ async function swipeScroll(page) {
 
 async function tapExpand(page) {
 	await page.evaluate(() => window.scrollTo(0, 0));
-	const box = await safeBox(page, 0);
-	await page.touchscreen.tap(box.x + box.width / 2, box.y + 24);
+	await safeBox(page, 0);
+	const pattern = await page.locator('.slot-card').first().locator('.slot-pattern').boundingBox();
+	if (!pattern) throw new Error('missing pattern label');
+	await page.touchscreen.tap(pattern.x + 8, pattern.y + pattern.height / 2);
 	await page.waitForTimeout(200);
 	if ((await page.locator('.slot-card.slot-expanded').count()) !== 1) {
 		throw new Error('tap did not expand');
 	}
-	await page.locator('.slot-card.slot-expanded .slot-summary').click();
+	const expandedPattern = await page
+		.locator('.slot-card.slot-expanded')
+		.locator('.slot-pattern')
+		.boundingBox();
+	if (!expandedPattern) throw new Error('missing expanded pattern label');
+	await page.touchscreen.tap(expandedPattern.x + 8, expandedPattern.y + expandedPattern.height / 2);
 }
 
 async function run(label, device) {

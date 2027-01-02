@@ -33,9 +33,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Supabase binds host ports 54321-54327. Those ports sit inside Linux's
+      # default ephemeral range (32768-60999), so an outbound runner connection
+      # can take one as a source port and Docker then fails with
+      # "address already in use". Reserving the range keeps the kernel from
+      # assigning those ports while still allowing an explicit bind.
+      - name: Reserve Supabase host ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase start
+      - name: Start Supabase
+        run: |
+          set -euo pipefail
+          supabase stop --no-backup || true
+          if supabase start; then
+            exit 0
+          fi
+          echo "supabase start failed; showing listeners and containers"
+          ss -tan | grep -E ':5432[0-9]' || true
+          docker ps -a || true
+          supabase stop --no-backup || true
+          # A reservation does not free a socket that was already established.
+          for port in 54320 54321 54322 54323 54324 54325 54326 54327 54328 54329; do
+            sudo ss -K "sport = :${port}" || true
+          done
+          supabase start
       - run: supabase test db
       - run: supabase stop --no-backup

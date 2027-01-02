@@ -5,7 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { applyMovementImport, listMovements } from '#lib/api.js';
-	import { movementLabel } from '#lib/movements.js';
+	import { customMovements, movementLabel } from '#lib/movements.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
@@ -63,7 +63,7 @@
 		fileName = file.name;
 		try {
 			const text = await file.text();
-			const existing = await listMovements();
+			const existing = customMovements(await listMovements());
 			preview = previewMovementImport(text, existing);
 		} catch {
 			error = m.error_generic();
@@ -86,7 +86,7 @@
 			preview = previewMovementImport(
 				// Recompute against the saved library so a second apply shows skips.
 				rebuildCsv(preview),
-				await listMovements()
+				customMovements(await listMovements())
 			);
 		} catch {
 			error = m.error_generic();

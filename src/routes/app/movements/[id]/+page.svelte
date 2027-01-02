@@ -4,7 +4,14 @@
 	import type { Path } from '$app/types';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getMovement, setMovementActive, updateMovement } from '#lib/api.js';
+	import {
+		getMovement,
+		hideDefaultMovement,
+		setMovementActive,
+		unhideDefaultMovement,
+		updateMovement
+	} from '#lib/api.js';
+	import { authState } from '#lib/auth.svelte.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
@@ -12,6 +19,7 @@
 	import { showUndoToast } from '#lib/toast.svelte.js';
 	import { refreshMovements } from '#lib/movement-library.svelte.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { patternLabel } from '#lib/pattern-labels.js';
 	import {
 		draftFromRecord,
 		emptyMovementDraft,
@@ -49,7 +57,7 @@
 
 	async function save(event: Event) {
 		event.preventDefault();
-		if (!movement) return;
+		if (!movement || movement.is_default) return;
 		busy = true;
 		error = null;
 		saved = false;
@@ -66,7 +74,7 @@
 	}
 
 	async function setActive(active: boolean) {
-		if (!movement) return;
+		if (!movement || movement.is_default) return;
 		busy = true;
 		error = null;
 		try {
@@ -89,6 +97,22 @@
 			onUndo: () => setActive(true)
 		});
 	}
+
+	async function setHidden(hidden: boolean) {
+		if (!movement?.is_default || !authState.coach) return;
+		busy = true;
+		error = null;
+		try {
+			if (hidden) await hideDefaultMovement(authState.coach.id, movement.id);
+			else await unhideDefaultMovement(movement.id);
+			movement = { ...movement, hidden };
+			await refreshMovements();
+		} catch {
+			error = m.error_generic();
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -110,29 +134,57 @@
 		<h2>{m.movement_not_found()}</h2>
 	{:else}
 		<h2>{movementLabel(movement, locale)}</h2>
-		{#if !movement.active}
-			<p class="muted">{m.movement_inactive_help()}</p>
-		{/if}
-		{#key movement.id}
-			<MovementForm bind:draft {busy} submitLabel={m.movement_save()} onsubmit={save} />
-		{/key}
-		{#if saved}<p class="ok">{m.movement_saved()}</p>{/if}
-		{#if error}<p class="error">{error}</p>{/if}
-		{#if movement.active}
-			<IconButton
-				icon="ban"
-				label={m.movement_deactivate()}
-				variant="danger"
-				disabled={busy}
-				onclick={() => (confirmDeactivate = true)}
-			/>
+		{#if movement.is_default}
+			<p class="muted">
+				{patternLabel(movement.pattern)} · {movement.equipment} · {movement.load_type}
+				{#if movement.hidden}
+					· {m.movement_hidden()}
+				{/if}
+			</p>
+			{#if movement.aliases.length > 0}
+				<p class="muted">{movement.aliases.join(' · ')}</p>
+			{/if}
+			{#if error}<p class="error">{error}</p>{/if}
+			{#if movement.hidden}
+				<IconButton
+					icon="eye"
+					label={m.movement_unhide()}
+					disabled={busy}
+					onclick={() => setHidden(false)}
+				/>
+			{:else}
+				<IconButton
+					icon="eye-off"
+					label={m.movement_hide()}
+					disabled={busy}
+					onclick={() => setHidden(true)}
+				/>
+			{/if}
 		{:else}
-			<IconButton
-				icon="archive-restore"
-				label={m.movement_reactivate()}
-				disabled={busy}
-				onclick={() => setActive(true)}
-			/>
+			{#if !movement.active}
+				<p class="muted">{m.movement_inactive_help()}</p>
+			{/if}
+			{#key movement.id}
+				<MovementForm bind:draft {busy} submitLabel={m.movement_save()} onsubmit={save} />
+			{/key}
+			{#if saved}<p class="ok">{m.movement_saved()}</p>{/if}
+			{#if error}<p class="error">{error}</p>{/if}
+			{#if movement.active}
+				<IconButton
+					icon="ban"
+					label={m.movement_deactivate()}
+					variant="danger"
+					disabled={busy}
+					onclick={() => (confirmDeactivate = true)}
+				/>
+			{:else}
+				<IconButton
+					icon="archive-restore"
+					label={m.movement_reactivate()}
+					disabled={busy}
+					onclick={() => setActive(true)}
+				/>
+			{/if}
 		{/if}
 	{/if}
 </section>

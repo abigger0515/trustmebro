@@ -1,6 +1,7 @@
 import { getSupabase } from './supabase';
-import type { ClientRecord, CoachRecord } from './clients';
+import type { ClientBilling, ClientRecord, CoachRecord } from './clients';
 import { isValidClientName, normalizeClientName } from './clients';
+import type { LedgerEntryRecord, PackageRecord, PaymentTiming } from './ledger';
 import { isValidCurrency, normalizeCurrency } from './currency';
 import {
 	ensureMovementId,
@@ -14,6 +15,7 @@ import {
 	type ContraindicationDraft,
 	type ContraindicationRecord
 } from './contraindications';
+import { prefillDefaultSlotMovements } from './session-plan';
 import { latestResultForClient, plannedSetsFromResult, type SetLogRecord } from './set-logs';
 import type { Json } from './database.types';
 import type {
@@ -71,7 +73,11 @@ export async function getClient(id: string): Promise<ClientRecord | null> {
 	return data;
 }
 
-export async function createClient(coachId: string, displayName: string): Promise<ClientRecord> {
+export async function createClient(
+	coachId: string,
+	displayName: string,
+	billing: ClientBilling = 'billed'
+): Promise<ClientRecord> {
 	if (!isValidClientName(displayName)) {
 		throw new Error('invalid_name');
 	}
@@ -81,7 +87,8 @@ export async function createClient(coachId: string, displayName: string): Promis
 		.insert({
 			coach_id: coachId,
 			display_name: normalizeClientName(displayName),
-			status: 'active'
+			status: 'active',
+			billing
 		})
 		.select('*')
 		.single();
@@ -91,7 +98,7 @@ export async function createClient(coachId: string, displayName: string): Promis
 
 export async function updateClient(
 	id: string,
-	patch: { display_name?: string; status?: 'active' | 'archived' }
+	patch: { display_name?: string; status?: 'active' | 'archived'; billing?: ClientBilling }
 ): Promise<ClientRecord> {
 	if (patch.display_name !== undefined && !isValidClientName(patch.display_name)) {
 		throw new Error('invalid_name');
@@ -136,8 +143,71 @@ function asMovement(row: MovementRecord): MovementRecord {
 	return {
 		...row,
 		aliases: row.aliases ?? [],
-		tags: row.tags ?? []
+		tags: row.tags ?? [],
+		is_default: Boolean(row.is_default),
+		hidden: Boolean(row.hidden),
+		source: row.source ?? ''
 	};
+}
+
+type DefaultMovementRow = {
+	id: string;
+	movement_id: string;
+	name_en: string;
+	name_zh_tw: string;
+	pattern: MovementRecord['pattern'];
+	equipment: string;
+	load_type: MovementRecord['load_type'];
+	aliases: string[] | null;
+	source: string;
+	created_at: string;
+	updated_at: string;
+};
+
+function asDefaultMovement(row: DefaultMovementRow, hidden: boolean): MovementRecord {
+	return {
+		id: row.id,
+		coach_id: '',
+		movement_id: row.movement_id,
+		name_en: row.name_en,
+		name_zh: row.name_zh_tw,
+		pattern: row.pattern,
+		equipment: row.equipment,
+		laterality: '',
+		load_type: row.load_type,
+		aliases: row.aliases ?? [],
+		tags: [],
+		active: true,
+		notes: '',
+		created_at: row.created_at,
+		updated_at: row.updated_at,
+		is_default: true,
+		hidden,
+		source: row.source
+	};
+}
+
+async function listHiddenDefaultIds(): Promise<Set<string>> {
+	const supabase = requireClient();
+	const { data, error } = await supabase
+		.from('hidden_default_movements')
+		.select('default_movement_id');
+	if (error) throw error;
+	return new Set((data ?? []).map((row) => row.default_movement_id));
+}
+
+async function listDefaultMovements(): Promise<MovementRecord[]> {
+	const supabase = requireClient();
+	const [{ data, error }, hidden] = await Promise.all([
+		supabase.from('default_movements').select('*').order('name_en'),
+		listHiddenDefaultIds()
+	]);
+	if (error) throw error;
+	return (data ?? []).map((row) => asDefaultMovement(row, hidden.has(row.id)));
+}
+
+function mergeLibrary(custom: MovementRecord[], defaults: MovementRecord[]): MovementRecord[] {
+	return [...defaults, ...custom].sort((a, b) => a.name_en.localeCompare(b.name_en));
 }
 
 function fieldsFromDraft(draft: MovementDraft) {
@@ -166,27 +236,50 @@ function fieldsFromDraft(draft: MovementDraft) {
 
 export async function listMovements(): Promise<MovementRecord[]> {
 	const supabase = requireClient();
-	const { data, error } = await supabase.from('movements').select('*').order('name_en');
+	const [{ data, error }, defaults] = await Promise.all([
+		supabase.from('movements').select('*').order('name_en'),
+		listDefaultMovements()
+	]);
 	if (error) throw error;
-	return (data ?? []).map(asMovement);
+	return mergeLibrary((data ?? []).map(asMovement), defaults);
 }
 
 export async function listSelectableMovements(): Promise<MovementRecord[]> {
-	const supabase = requireClient();
-	const { data, error } = await supabase
-		.from('movements')
-		.select('*')
-		.eq('active', true)
-		.order('name_en');
-	if (error) throw error;
-	return (data ?? []).map(asMovement);
+	const movements = await listMovements();
+	return movements.filter((movement) => movement.active && !movement.hidden);
 }
 
 export async function getMovement(id: string): Promise<MovementRecord | null> {
 	const supabase = requireClient();
 	const { data, error } = await supabase.from('movements').select('*').eq('id', id).maybeSingle();
 	if (error) throw error;
-	return data ? asMovement(data) : null;
+	if (data) return asMovement(data);
+	const [{ data: fallback, error: defaultError }, hidden] = await Promise.all([
+		supabase.from('default_movements').select('*').eq('id', id).maybeSingle(),
+		listHiddenDefaultIds()
+	]);
+	if (defaultError) throw defaultError;
+	return fallback ? asDefaultMovement(fallback, hidden.has(fallback.id)) : null;
+}
+
+export async function hideDefaultMovement(coachId: string, id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase
+		.from('hidden_default_movements')
+		.upsert(
+			{ coach_id: coachId, default_movement_id: id },
+			{ onConflict: 'coach_id,default_movement_id' }
+		);
+	if (error) throw error;
+}
+
+export async function unhideDefaultMovement(id: string): Promise<void> {
+	const supabase = requireClient();
+	const { error } = await supabase
+		.from('hidden_default_movements')
+		.delete()
+		.eq('default_movement_id', id);
+	if (error) throw error;
 }
 
 export async function createMovement(
@@ -426,6 +519,7 @@ export async function createPlannedSession(
 		session_type: SessionDraft['session_type'];
 		duration_minutes?: number;
 		participant_ids: string[];
+		prefillDefaults?: boolean;
 	}
 ): Promise<SessionRecord> {
 	if (!isSessionType(input.session_type) || input.participant_ids.length === 0) {
@@ -433,6 +527,25 @@ export async function createPlannedSession(
 	}
 	const supabase = requireClient();
 	const previousFourth = await previousFourthSlotPattern();
+	let slots = defaultSlots(previousFourth, input.participant_ids);
+	if (input.prefillDefaults) {
+		const [movements, logs, rules] = await Promise.all([
+			listMovements(),
+			listSetLogsForClients(input.participant_ids),
+			listContraindications()
+		]);
+		const rulesByClient: Record<string, ContraindicationRecord[]> = {};
+		for (const rule of rules) {
+			if (!input.participant_ids.includes(rule.client_id)) continue;
+			(rulesByClient[rule.client_id] ??= []).push(rule);
+		}
+		slots = prefillDefaultSlotMovements({
+			slots,
+			movements,
+			rulesByClient,
+			logs
+		});
+	}
 	const { data: session, error } = await supabase
 		.from('sessions')
 		.insert({
@@ -461,7 +574,6 @@ export async function createPlannedSession(
 		.select('*');
 	if (participantError) throw participantError;
 
-	const slots = defaultSlots(previousFourth, input.participant_ids);
 	await writeSessionSlots(coachId, session.id, participants ?? [], slots);
 	return session;
 }
@@ -793,7 +905,7 @@ export async function loadSessionLogSnapshot(
 		{ data: participantSlots, error: overrideError },
 		{ data: plannedSets, error: setError },
 		{ data: clients, error: clientError },
-		{ data: movements, error: movementError }
+		movements
 	] = await Promise.all([
 		supabase
 			.from('session_participants')
@@ -804,14 +916,13 @@ export async function loadSessionLogSnapshot(
 		supabase.from('participant_slots').select('*').eq('session_id', sessionId),
 		supabase.from('planned_sets').select('*').eq('session_id', sessionId).order('set_number'),
 		supabase.from('clients').select('id, display_name'),
-		supabase.from('movements').select('id, name_en, name_zh, pattern, load_type, active, aliases')
+		listMovements()
 	]);
 	if (participantError) throw participantError;
 	if (slotError) throw slotError;
 	if (overrideError) throw overrideError;
 	if (setError) throw setError;
 	if (clientError) throw clientError;
-	if (movementError) throw movementError;
 
 	const names = new Map((clients ?? []).map((client) => [client.id, client.display_name]));
 	return {
@@ -823,8 +934,13 @@ export async function loadSessionLogSnapshot(
 		slots: slots ?? [],
 		participant_slots: participantSlots ?? [],
 		planned_sets: (plannedSets ?? []).map(asPlannedSet),
-		movements: (movements ?? []).map((movement) => ({
-			...movement,
+		movements: movements.map((movement) => ({
+			id: movement.id,
+			name_en: movement.name_en,
+			name_zh: movement.name_zh,
+			pattern: movement.pattern,
+			load_type: movement.load_type,
+			active: movement.active && !movement.hidden,
 			aliases: movement.aliases ?? []
 		})),
 		cached_at: new Date().toISOString()
@@ -906,4 +1022,123 @@ export async function applyLoggingOperation(input: {
 	});
 	if (error) throw error;
 	return data as LoggingOperationResult;
+}
+
+export async function listPackages(clientId?: string): Promise<PackageRecord[]> {
+	const supabase = requireClient();
+	let query = supabase.from('packages').select('*').order('block_number');
+	if (clientId) query = query.eq('client_id', clientId);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function listLedgerEntries(clientId?: string): Promise<LedgerEntryRecord[]> {
+	const supabase = requireClient();
+	let query = supabase.from('ledger_entries').select('*').order('created_at').order('id');
+	if (clientId) query = query.eq('client_id', clientId);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data ?? [];
+}
+
+export async function createPackage(input: {
+	client_id: string;
+	capacity: number;
+	payment_timing: PaymentTiming;
+	idempotency_key: string;
+	agreed_price_minor?: number | null;
+	per_session_rate_minor?: number | null;
+	currency?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('create_package', {
+		p_client_id: input.client_id,
+		p_capacity: input.capacity,
+		p_payment_timing: input.payment_timing,
+		p_idempotency_key: input.idempotency_key,
+		p_agreed_price_minor: input.agreed_price_minor ?? null,
+		p_per_session_rate_minor: input.per_session_rate_minor ?? null,
+		p_currency: input.currency ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function recordPayment(input: {
+	client_id: string;
+	package_id: string;
+	idempotency_key: string;
+	paid_on: string;
+	amount_minor?: number | null;
+	sessions?: number | null;
+	method?: string | null;
+	note?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('record_payment', {
+		p_client_id: input.client_id,
+		p_package_id: input.package_id,
+		p_idempotency_key: input.idempotency_key,
+		p_paid_on: input.paid_on,
+		p_amount_minor: input.amount_minor ?? null,
+		p_sessions: input.sessions ?? null,
+		p_method: input.method ?? null,
+		p_note: input.note ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function recordComplimentary(input: {
+	client_id: string;
+	sessions: number;
+	idempotency_key: string;
+	package_id?: string | null;
+	note?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('record_complimentary', {
+		p_client_id: input.client_id,
+		p_sessions: input.sessions,
+		p_idempotency_key: input.idempotency_key,
+		p_package_id: input.package_id ?? null,
+		p_note: input.note ?? null
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function reverseLedgerEntry(input: {
+	entry_id: string;
+	reason: string;
+	idempotency_key: string;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('reverse_ledger_entry', {
+		p_entry_id: input.entry_id,
+		p_reason: input.reason,
+		p_idempotency_key: input.idempotency_key
+	});
+	if (error) throw error;
+	return data;
+}
+
+export async function consumePackageSession(input: {
+	client_id: string;
+	session_id: string;
+	idempotency_key: string;
+	attendance?: 'attended' | 'absent' | 'cancelled' | 'no_show';
+	attendance_event_id?: string | null;
+}): Promise<Json> {
+	const supabase = requireClient();
+	const { data, error } = await supabase.rpc('consume_package_session', {
+		p_client_id: input.client_id,
+		p_session_id: input.session_id,
+		p_idempotency_key: input.idempotency_key,
+		p_attendance: input.attendance ?? 'attended',
+		p_attendance_event_id: input.attendance_event_id ?? null
+	});
+	if (error) throw error;
+	return data;
 }

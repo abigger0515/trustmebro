@@ -14,3 +14,4 @@ Read these before changing the product:
 - Write README and docs in English.
 - Do not merge a pull request without Product Owner approval.
 - Do not add agent skills into this repository.
+- Never commit real client data (training logs, payments, generated import SQL). Use the gitignored `import-data/` folder.

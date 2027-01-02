@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	filterMovements,
 	generateMovementId,
+	loadTypeFromEquipment,
 	matchesMovementQuery,
 	movementLabel,
 	parseLoadType,
@@ -79,6 +80,34 @@ describe('movement helpers', () => {
 		const rows = [movement(), movement({ id: '2', movement_id: 'SYN-002', active: false })];
 		expect(selectableMovements(rows).map((row) => row.movement_id)).toEqual(['SYN-001']);
 		expect(filterMovements(rows, { includeInactive: true })).toHaveLength(2);
+	});
+
+	it('derives load type from equipment and hides coach-hidden defaults from pickers', () => {
+		expect(loadTypeFromEquipment('Bodyweight')).toBe('BW');
+		expect(loadTypeFromEquipment('Band')).toBe('band');
+		expect(loadTypeFromEquipment('Barbell')).toBe('kg');
+		expect(loadTypeFromEquipment('Trap Bar')).toBe('kg');
+		const rows = [
+			movement({ id: 'd1', movement_id: 'def_squat', is_default: true, hidden: true }),
+			movement({ id: 'd2', movement_id: 'def_bench', name_en: 'Bench', is_default: true })
+		];
+		expect(selectableMovements(rows).map((row) => row.movement_id)).toEqual(['def_bench']);
+		expect(filterMovements(rows, { includeHidden: true })).toHaveLength(2);
+	});
+
+	it('matches default aliases used in the v1 library', () => {
+		const squat = movement({
+			name_en: 'Barbell Back Squat',
+			name_zh: '槓鈴背蹲',
+			aliases: ['Low Bar Squat', '低槓']
+		});
+		const trap = movement({
+			name_en: 'Trap Bar Deadlift',
+			name_zh: '六角槓硬舉',
+			aliases: ['Hex Bar Deadlift']
+		});
+		expect(matchesMovementQuery(squat, '低槓')).toBe(true);
+		expect(matchesMovementQuery(trap, 'hex bar')).toBe(true);
 	});
 
 	it('requires an English name, pattern, and load type, and allows an empty Chinese name', () => {
