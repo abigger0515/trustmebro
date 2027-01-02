@@ -26,6 +26,7 @@
 	const capacity = $derived(
 		capacityChoice === 'custom' ? Number(customCapacity) : Number(capacityChoice)
 	);
+	const currency = $derived(authState.coach?.default_currency ?? 'TWD');
 
 	async function load() {
 		loading = true;
@@ -175,11 +176,11 @@
 				</div>
 			</div>
 			<label>
-				{m.ledger_rate()}
+				{m.ledger_amount_currency({ label: m.ledger_rate(), currency })}
 				<input inputmode="decimal" bind:value={rate} onblur={fillPriceFromRate} />
 			</label>
 			<label>
-				{m.ledger_price()}
+				{m.ledger_amount_currency({ label: m.ledger_price(), currency })}
 				<input inputmode="decimal" bind:value={price} />
 			</label>
 			{#if error}<p class="error">{error}</p>{/if}

@@ -6,6 +6,7 @@
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getClient, listLedgerEntries, listPackages, recordPayment } from '#lib/api.js';
+	import { authState } from '#lib/auth.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { ClientRecord } from '#lib/clients.js';
 	import {
@@ -32,6 +33,7 @@
 	let idempotencyKey = $state(crypto.randomUUID());
 
 	const selected = $derived(packages.find((item) => item.id === packageId) ?? null);
+	const currency = $derived(selected?.currency ?? authState.coach?.default_currency ?? 'TWD');
 
 	async function load() {
 		loading = true;
@@ -136,7 +138,7 @@
 				<input type="number" min="1" bind:value={sessions} />
 			</label>
 			<label>
-				{m.ledger_amount()}
+				{m.ledger_amount_currency({ label: m.ledger_amount(), currency })}
 				<input inputmode="decimal" bind:value={amount} />
 			</label>
 			<label>

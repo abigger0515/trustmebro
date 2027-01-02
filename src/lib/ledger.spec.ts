@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	allocatePackageId,
 	amountFromRate,
+	amountOwedMinor,
 	canReverse,
 	clientNeedsAttention,
+	collectedInMonthMinor,
+	compareClientsByDue,
 	currencyExponent,
 	defaultPaymentAmountMinor,
 	formatBadge,
@@ -67,8 +70,8 @@ describe('ledger money helpers', () => {
 		expect(currencyExponent('usd')).toBe(2);
 		expect(majorToMinor(1600, 'TWD')).toBe(1600);
 		expect(majorToMinor(16.5, 'USD')).toBe(1650);
-		expect(formatMoney(8000, 'TWD', 'en')).toContain('8,000');
-		expect(formatMoney(8000, 'TWD', 'en')).not.toContain('.');
+		expect(formatMoney(8000, 'TWD', 'en')).toBe('8,000 TWD');
+		expect(formatMoney(8000, 'twd', 'zh-TW')).toBe('8,000 TWD');
 	});
 
 	it('defaults a blank payment amount to sessions times the block rate', () => {
@@ -320,5 +323,64 @@ describe('new block defaults', () => {
 			agreed_price_minor: null,
 			per_session_rate_minor: null
 		});
+	});
+});
+
+describe('who-owes totals', () => {
+	it('sums unpaid block remainders and ignores non-billed clients', () => {
+		const postpaid = pkg({
+			id: 'pkg-2',
+			block_number: 2,
+			capacity: 4,
+			agreed_price_minor: 4000,
+			payment_timing: 'postpaid'
+		});
+		const credit = entry({
+			id: 'c2',
+			kind: 'session_credit',
+			package_id: 'pkg-2',
+			session_delta: 4
+		});
+		const summary = summarizeClientLedger('billed', [postpaid], [credit]);
+		expect(amountOwedMinor(summary)).toBe(4000);
+		expect(amountOwedMinor(summarizeClientLedger('non_billed', [postpaid], [credit]))).toBe(0);
+	});
+
+	it('counts payments and payment reversals in the coach month', () => {
+		const paid = entry({
+			id: 'p1',
+			kind: 'payment',
+			amount_minor: 8000,
+			paid_on: '2027-01-01'
+		});
+		const old = entry({
+			id: 'p0',
+			kind: 'payment',
+			amount_minor: 4000,
+			paid_on: '2026-12-15'
+		});
+		const reversal = entry({
+			id: 'r1',
+			kind: 'reversal',
+			amount_minor: -8000,
+			reversed_entry_id: 'p1',
+			reason: 'Wrong amount',
+			created_at: '2027-01-02T00:00:00Z'
+		});
+		expect(collectedInMonthMinor([paid, old], '2027-01', 'Asia/Taipei')).toBe(8000);
+		expect(collectedInMonthMinor([paid, reversal], '2027-01', 'Asia/Taipei')).toBe(0);
+	});
+
+	it('sorts clients with an amount due ahead of the rest', () => {
+		const rows = [
+			{ name: 'Athlete #1', owed: 0, attention: false },
+			{ name: 'Athlete #3', owed: 0, attention: true },
+			{ name: 'Athlete #2', owed: 4000, attention: true }
+		];
+		expect([...rows].sort(compareClientsByDue).map((row) => row.name)).toEqual([
+			'Athlete #2',
+			'Athlete #3',
+			'Athlete #1'
+		]);
 	});
 });

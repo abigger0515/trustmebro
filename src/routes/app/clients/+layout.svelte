@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Path } from '$app/types';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		listClientSessionDates,
@@ -10,9 +10,15 @@
 		listLedgerEntries,
 		listPackages
 	} from '#lib/api.js';
+	import { authState } from '#lib/auth.svelte.js';
 	import type { ClientRecord } from '#lib/clients.js';
 	import {
+		amountOwedMinor,
 		clientNeedsAttention,
+		collectedInMonthMinor,
+		compareClientsByDue,
+		currentMonthKey,
+		formatMoney,
 		summarizeClientLedger,
 		type ClientLedgerSummary,
 		type LedgerEntryRecord,
@@ -35,6 +41,9 @@
 	const isIndex = $derived(/\/clients\/?$/.test(path));
 	const selectedId = $derived(page.params.id ?? '');
 	const showingDetail = $derived(!isIndex);
+	const locale = $derived(getLocale());
+	const currency = $derived(authState.coach?.default_currency ?? 'TWD');
+	const timeZone = $derived(authState.coach?.time_zone ?? 'Asia/Taipei');
 
 	function summaryFor(client: ClientRecord): ClientLedgerSummary {
 		return summarizeClientLedger(
@@ -44,8 +53,37 @@
 		);
 	}
 
-	const visibleClients = $derived(
-		dueOnly ? clients.filter((client) => clientNeedsAttention(summaryFor(client))) : clients
+	function owedFor(client: ClientRecord): number {
+		return amountOwedMinor(summaryFor(client));
+	}
+
+	const visibleClients = $derived.by(() => {
+		const rows = dueOnly
+			? clients.filter((client) => clientNeedsAttention(summaryFor(client)))
+			: clients;
+		return [...rows].sort((a, b) =>
+			compareClientsByDue(
+				{
+					name: a.display_name,
+					owed: owedFor(a),
+					attention: clientNeedsAttention(summaryFor(a))
+				},
+				{
+					name: b.display_name,
+					owed: owedFor(b),
+					attention: clientNeedsAttention(summaryFor(b))
+				}
+			)
+		);
+	});
+
+	const outstandingMinor = $derived(
+		clients
+			.filter((client) => client.status === 'active' || includeArchived)
+			.reduce((sum, client) => sum + owedFor(client), 0)
+	);
+	const collectedMinor = $derived(
+		collectedInMonthMinor(entries, currentMonthKey(timeZone), timeZone)
 	);
 
 	async function load() {
@@ -84,6 +122,19 @@
 
 	<div class={['master-detail', { 'show-detail': showingDetail }]}>
 		<section class="pane-list stack">
+			{#if !loading && !error}
+				<div class="who-owes">
+					<div>
+						<p class="meta">{m.clients_outstanding()}</p>
+						<strong>{formatMoney(outstandingMinor, currency, locale)}</strong>
+					</div>
+					<div>
+						<p class="meta">{m.clients_collected_month()}</p>
+						<strong>{formatMoney(collectedMinor, currency, locale)}</strong>
+					</div>
+				</div>
+			{/if}
+
 			<div class="row">
 				<div class="segmented" role="group" aria-label={m.clients_filter_due()}>
 					<button type="button" class={{ selected: !dueOnly }} onclick={() => (dueOnly = false)}>
@@ -120,6 +171,9 @@
 										{#if summaryFor(client).reminder}
 											· {reminderLabel(summaryFor(client).reminder)}
 										{/if}
+										{#if owedFor(client) > 0}
+											· {formatMoney(owedFor(client), currency, locale)}
+										{/if}
 										· {m.clients_next_session()}: {dates[client.id]?.next ?? '—'}
 									</span>
 								</span>
@@ -133,6 +187,7 @@
 							<tr>
 								<th>{m.client_name()}</th>
 								<th>{m.clients_block_payment()}</th>
+								<th>{m.clients_owed()}</th>
 								<th>{m.clients_last_session()}</th>
 								<th>{m.clients_next_session()}</th>
 							</tr>
@@ -150,6 +205,9 @@
 										{#if summaryFor(client).reminder}
 											<span class="muted"> · {reminderLabel(summaryFor(client).reminder)}</span>
 										{/if}
+									</td>
+									<td class="client-owed">
+										{owedFor(client) > 0 ? formatMoney(owedFor(client), currency, locale) : '—'}
 									</td>
 									<td>{dates[client.id]?.last ?? '—'}</td>
 									<td>{dates[client.id]?.next ?? '—'}</td>

@@ -7,6 +7,7 @@
 	import { reverseLedgerEntry } from '#lib/api.js';
 	import IconButton from '#lib/components/IconButton.svelte';
 	import {
+		amountOwedMinor,
 		canReverse,
 		formatMoney,
 		type ClientLedgerSummary,
@@ -67,6 +68,9 @@
 			{m.ledger_remaining({ count: summary.remaining })}
 			{#if summary.reminder}
 				· {reminderLabel(summary.reminder)}
+			{/if}
+			{#if amountOwedMinor(summary) > 0}
+				· {formatMoney(amountOwedMinor(summary), currency, locale)}
 			{/if}
 		</p>
 		<div class="row">

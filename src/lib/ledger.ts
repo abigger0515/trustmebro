@@ -83,13 +83,67 @@ export function minorToMajor(amountMinor: number, currency: string): number {
 
 export function formatMoney(amountMinor: number, currency: string, locale: string): string {
 	const digits = currencyExponent(currency);
-	return new Intl.NumberFormat(locale === 'zh-TW' ? 'zh-TW' : 'en', {
-		style: 'currency',
-		currency,
-		currencyDisplay: 'code',
+	const code = currency.trim().toUpperCase();
+	const formatted = new Intl.NumberFormat(locale === 'zh-TW' ? 'zh-TW' : 'en', {
 		minimumFractionDigits: digits,
 		maximumFractionDigits: digits
-	}).format(minorToMajor(amountMinor, currency));
+	}).format(minorToMajor(amountMinor, code));
+	return `${formatted} ${code}`;
+}
+
+export function amountOwedMinor(summary: ClientLedgerSummary): number {
+	if (summary.billing === 'non_billed') return 0;
+	return summary.packages
+		.filter((item) => !item.voided)
+		.reduce((sum, item) => sum + item.due_minor, 0);
+}
+
+export function calendarMonthKey(value: string, timeZone: string): string {
+	if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.slice(0, 7);
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return '';
+	const parts = new Intl.DateTimeFormat('en-CA', {
+		timeZone,
+		year: 'numeric',
+		month: '2-digit'
+	}).formatToParts(date);
+	const year = parts.find((part) => part.type === 'year')?.value ?? '';
+	const month = parts.find((part) => part.type === 'month')?.value ?? '';
+	return `${year}-${month}`;
+}
+
+export function currentMonthKey(timeZone: string, now = new Date()): string {
+	return calendarMonthKey(now.toISOString(), timeZone);
+}
+
+export function collectedInMonthMinor(
+	entries: LedgerEntryRecord[],
+	monthKey: string,
+	timeZone: string
+): number {
+	return entries.reduce((sum, entry) => {
+		if (entry.kind === 'payment') {
+			const key = calendarMonthKey(entry.paid_on ?? entry.created_at, timeZone);
+			return key === monthKey ? sum + entry.amount_minor : sum;
+		}
+		if (entry.kind === 'reversal' && entry.amount_minor !== 0) {
+			const key = calendarMonthKey(entry.created_at, timeZone);
+			return key === monthKey ? sum + entry.amount_minor : sum;
+		}
+		return sum;
+	}, 0);
+}
+
+export function compareClientsByDue(
+	a: { name: string; owed: number; attention: boolean },
+	b: { name: string; owed: number; attention: boolean }
+): number {
+	const rank = (item: { owed: number; attention: boolean }) =>
+		item.owed > 0 ? 0 : item.attention ? 1 : 2;
+	const diff = rank(a) - rank(b);
+	if (diff !== 0) return diff;
+	if (a.owed !== b.owed) return b.owed - a.owed;
+	return a.name.localeCompare(b.name);
 }
 
 export function defaultBlockSize(): number {
