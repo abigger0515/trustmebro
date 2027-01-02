@@ -22,8 +22,14 @@ export function keyboardReorderDelta(key: string): -1 | 0 | 1 {
 	return 0;
 }
 
+export function isSlotMovementName(target: EventTarget | null): boolean {
+	if (!target || typeof (target as Element).closest !== 'function') return false;
+	return Boolean((target as Element).closest('.slot-movement-name'));
+}
+
 export function isSlotDragControl(target: EventTarget | null): boolean {
 	if (!target || typeof (target as Element).closest !== 'function') return false;
+	if (isSlotMovementName(target)) return false;
 	return Boolean((target as Element).closest(CONTROL_SELECTOR));
 }
 

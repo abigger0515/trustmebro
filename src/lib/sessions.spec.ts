@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MovementRecord } from './movements';
 import {
+	defaultMovementForPattern,
 	defaultSlotPatterns,
 	defaultSlots,
 	fourthSlotPattern,
@@ -111,6 +112,161 @@ describe('session defaults', () => {
 		expect(patternMatchesSlot('upper_pull', 'upper_pull_vertical')).toBe(true);
 		expect(patternMatchesSlot('core', 'core_mcgill')).toBe(true);
 		expect(patternMatchesSlot('lower_push', 'lower_pull')).toBe(false);
+	});
+});
+
+function libraryMovement(
+	partial: Partial<MovementRecord> &
+		Pick<MovementRecord, 'id' | 'movement_id' | 'name_en' | 'pattern'>
+): MovementRecord {
+	return movement({
+		is_default: true,
+		hidden: false,
+		name_zh: partial.name_en,
+		...partial
+	});
+}
+
+describe('blank session default movements', () => {
+	const squat = libraryMovement({
+		id: 'def-squat',
+		movement_id: 'def_barbell_back_squat',
+		name_en: 'Barbell Back Squat',
+		name_zh: '槓鈴背蹲',
+		pattern: 'lower_push'
+	});
+	const halfSquat = libraryMovement({
+		id: 'def-half',
+		movement_id: 'def_barbell_half_squat',
+		name_en: 'Barbell Half Squat',
+		pattern: 'lower_push'
+	});
+	const customSquat = movement({
+		id: 'custom-squat',
+		movement_id: 'SYN-SQ',
+		name_en: 'Back squat',
+		pattern: 'lower_push',
+		is_default: false
+	});
+	const bench = libraryMovement({
+		id: 'def-bench',
+		movement_id: 'def_barbell_bench_press',
+		name_en: 'Barbell Bench Press',
+		pattern: 'upper_push_horizontal'
+	});
+	const ohp = libraryMovement({
+		id: 'def-ohp',
+		movement_id: 'def_barbell_overhead_press',
+		name_en: 'Barbell Overhead Press',
+		pattern: 'upper_push_vertical'
+	});
+	const deadlift = libraryMovement({
+		id: 'def-dl',
+		movement_id: 'def_conventional_deadlift',
+		name_en: 'Conventional Deadlift',
+		pattern: 'lower_pull'
+	});
+	const row = libraryMovement({
+		id: 'def-row',
+		movement_id: 'def_dumbbell_row',
+		name_en: 'Dumbbell Row',
+		pattern: 'upper_pull_horizontal'
+	});
+	const pullup = libraryMovement({
+		id: 'def-pu',
+		movement_id: 'def_pull_up',
+		name_en: 'Pull-up',
+		pattern: 'upper_pull_vertical'
+	});
+	const swing = libraryMovement({
+		id: 'def-swing',
+		movement_id: 'def_kettlebell_swing',
+		name_en: 'Kettlebell Swing',
+		pattern: 'power'
+	});
+	const plank = libraryMovement({
+		id: 'def-plank',
+		movement_id: 'def_plank',
+		name_en: 'Plank',
+		pattern: 'core'
+	});
+	const carry = libraryMovement({
+		id: 'def-carry',
+		movement_id: 'def_farmer_s_walk',
+		name_en: "Farmer's Walk",
+		pattern: 'carry'
+	});
+	const clean = libraryMovement({
+		id: 'def-clean',
+		movement_id: 'def_power_clean',
+		name_en: 'Power Clean',
+		pattern: 'power'
+	});
+	const mcgill = libraryMovement({
+		id: 'def-mcgill',
+		movement_id: 'def_mcgill_bird_dog',
+		name_en: 'McGill Bird Dog',
+		pattern: 'core_mcgill'
+	});
+	const library = [
+		halfSquat,
+		squat,
+		customSquat,
+		bench,
+		ohp,
+		deadlift,
+		row,
+		pullup,
+		swing,
+		plank,
+		carry,
+		clean,
+		mcgill
+	];
+
+	it('picks the classic shared default for each listed pattern', () => {
+		expect(defaultMovementForPattern('lower_push', library)?.movement_id).toBe(
+			'def_barbell_back_squat'
+		);
+		expect(defaultMovementForPattern('lower_pull', library)?.movement_id).toBe(
+			'def_conventional_deadlift'
+		);
+		expect(defaultMovementForPattern('upper_push_horizontal', library)?.movement_id).toBe(
+			'def_barbell_bench_press'
+		);
+		expect(defaultMovementForPattern('upper_push_vertical', library)?.movement_id).toBe(
+			'def_barbell_overhead_press'
+		);
+		expect(defaultMovementForPattern('upper_pull_horizontal', library)?.movement_id).toBe(
+			'def_dumbbell_row'
+		);
+		expect(defaultMovementForPattern('upper_pull_vertical', library)?.movement_id).toBe(
+			'def_pull_up'
+		);
+		expect(defaultMovementForPattern('core', library)?.movement_id).toBe('def_plank');
+		expect(defaultMovementForPattern('carry', library)?.movement_id).toBe('def_farmer_s_walk');
+		expect(defaultMovementForPattern('power', library)?.movement_id).toBe('def_kettlebell_swing');
+		expect(defaultMovementForPattern('wl', library)?.movement_id).toBe('def_power_clean');
+	});
+
+	it('maps parent upper push and pull slots to the classic horizontal defaults', () => {
+		expect(defaultMovementForPattern('upper_push', library)?.movement_id).toBe(
+			'def_barbell_bench_press'
+		);
+		expect(defaultMovementForPattern('upper_pull', library)?.movement_id).toBe('def_dumbbell_row');
+	});
+
+	it('falls back to the first visible movement when the classic default is hidden', () => {
+		const hiddenSquat = { ...squat, hidden: true };
+		expect(
+			defaultMovementForPattern('lower_push', [hiddenSquat, halfSquat, customSquat])?.movement_id
+		).toBe('SYN-SQ');
+	});
+
+	it('uses the first visible movement for patterns without a classic default', () => {
+		expect(defaultMovementForPattern('core_mcgill', library)?.movement_id).toBe(
+			'def_mcgill_bird_dog'
+		);
 	});
 });
 

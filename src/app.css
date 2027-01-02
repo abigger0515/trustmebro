@@ -707,6 +707,33 @@ table {
 	font-weight: 700;
 }
 
+.slot-movement-name {
+	min-height: var(--tap);
+	min-width: var(--tap);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--ink);
+	font-weight: 700;
+	justify-content: flex-start;
+	text-align: left;
+	cursor: pointer;
+}
+
+.slot-movement-name strong {
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
+}
+
+.slot-movement-name:hover strong,
+.slot-movement-name:focus-visible strong {
+	color: var(--accent);
+	text-decoration-color: var(--accent);
+}
+
 .slot-pattern {
 	margin: 0.15rem 0 0;
 	font-size: var(--text-xs);
@@ -809,6 +836,14 @@ body.slot-dragging {
 	border-radius: 999px;
 	padding: 0.2rem;
 	width: fit-content;
+}
+
+.segmented.stretch {
+	width: 100%;
+}
+
+.segmented.stretch button {
+	flex: 1;
 }
 
 .chip,

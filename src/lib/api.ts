@@ -15,6 +15,7 @@ import {
 	type ContraindicationDraft,
 	type ContraindicationRecord
 } from './contraindications';
+import { prefillDefaultSlotMovements } from './session-plan';
 import { latestResultForClient, plannedSetsFromResult, type SetLogRecord } from './set-logs';
 import type { Json } from './database.types';
 import type {
@@ -518,6 +519,7 @@ export async function createPlannedSession(
 		session_type: SessionDraft['session_type'];
 		duration_minutes?: number;
 		participant_ids: string[];
+		prefillDefaults?: boolean;
 	}
 ): Promise<SessionRecord> {
 	if (!isSessionType(input.session_type) || input.participant_ids.length === 0) {
@@ -525,6 +527,25 @@ export async function createPlannedSession(
 	}
 	const supabase = requireClient();
 	const previousFourth = await previousFourthSlotPattern();
+	let slots = defaultSlots(previousFourth, input.participant_ids);
+	if (input.prefillDefaults) {
+		const [movements, logs, rules] = await Promise.all([
+			listMovements(),
+			listSetLogsForClients(input.participant_ids),
+			listContraindications()
+		]);
+		const rulesByClient: Record<string, ContraindicationRecord[]> = {};
+		for (const rule of rules) {
+			if (!input.participant_ids.includes(rule.client_id)) continue;
+			(rulesByClient[rule.client_id] ??= []).push(rule);
+		}
+		slots = prefillDefaultSlotMovements({
+			slots,
+			movements,
+			rulesByClient,
+			logs
+		});
+	}
 	const { data: session, error } = await supabase
 		.from('sessions')
 		.insert({
@@ -553,7 +574,6 @@ export async function createPlannedSession(
 		.select('*');
 	if (participantError) throw participantError;
 
-	const slots = defaultSlots(previousFourth, input.participant_ids);
 	await writeSessionSlots(coachId, session.id, participants ?? [], slots);
 	return session;
 }

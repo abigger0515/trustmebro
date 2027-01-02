@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	isSlotDragControl,
+	isSlotMovementName,
 	keyboardReorderDelta,
 	LONG_PRESS_MS,
 	movedBeyond,
@@ -27,6 +28,7 @@ describe('slot drag and drop', () => {
 
 	it('ignores presses that do not start on an element', () => {
 		expect(isSlotDragControl(null)).toBe(false);
+		expect(isSlotMovementName(null)).toBe(false);
 	});
 
 	it('holds through small finger jitter, then scrolls or drags', () => {

@@ -48,6 +48,7 @@
 	import type { SetLogRecord } from '#lib/set-logs.js';
 	import {
 		isSlotDragControl,
+		isSlotMovementName,
 		keyboardReorderDelta,
 		LONG_PRESS_MS,
 		MOUSE_DRAG_THRESHOLD_PX,
@@ -87,6 +88,7 @@
 		pointerType: string;
 		card: HTMLElement;
 		allowDrag: boolean;
+		openSwap: boolean;
 	} | null = null;
 	let grabOffsetX = 0;
 	let grabOffsetY = 0;
@@ -196,6 +198,18 @@
 
 	function toggleExpanded(slotId: string) {
 		expandedSlotId = expandedSlotId === slotId ? null : slotId;
+	}
+
+	function openSwapPicker(slotId: string) {
+		if (!draft) return;
+		const index = draft.slots.findIndex((slot) => slot.id === slotId);
+		if (index < 0) return;
+		picker = { mode: 'swap', index };
+	}
+
+	function slotMovementName(slot: SlotDraft): string {
+		const movement = slotEffectiveMovement(slot);
+		return movement ? movementLabel(movement, locale) : m.session_movement();
 	}
 
 	function lastResultLabel(slot: SlotDraft): string {
@@ -469,7 +483,8 @@
 	function onCardPointerDown(event: PointerEvent, slotId: string) {
 		if (draggedId) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		const allowDrag = !isSlotDragControl(event.target);
+		const openSwap = isSlotMovementName(event.target);
+		const allowDrag = openSwap || !isSlotDragControl(event.target);
 		if (!allowDrag && event.pointerType === 'mouse') return;
 		const card = event.currentTarget as HTMLElement;
 		pendingPress = {
@@ -479,7 +494,8 @@
 			startY: event.clientY,
 			pointerType: event.pointerType,
 			card,
-			allowDrag
+			allowDrag,
+			openSwap
 		};
 		manualScroll = false;
 		lastTouchY = event.clientY;
@@ -533,8 +549,12 @@
 		const wasDragging = Boolean(draggedId);
 		const scrolled = manualScroll;
 		finishDrop();
-		if (!cancelled && !wasDragging && press && !scrolled && press.allowDrag) {
-			toggleExpanded(press.slotId);
+		if (!cancelled && !wasDragging && press && !scrolled) {
+			if (press.openSwap) {
+				openSwapPicker(press.slotId);
+			} else if (press.allowDrag) {
+				toggleExpanded(press.slotId);
+			}
 		}
 	}
 
@@ -786,11 +806,17 @@
 							<div class="spread slot-summary">
 								<div>
 									<p class="slot-summary-line">
-										<strong>
-											{slotEffectiveMovement(slot)
-												? movementLabel(slotEffectiveMovement(slot)!, locale)
-												: m.session_movement()}
-										</strong>
+										<button
+											type="button"
+											class="slot-movement-name"
+											aria-label={m.session_swap_movement()}
+											title={m.session_swap_movement()}
+											onclick={(event) => {
+												if (event.detail === 0) openSwapPicker(slot.id);
+											}}
+										>
+											<strong>{slotMovementName(slot)}</strong>
+										</button>
 										<span>{slotPlanLabel(slot)}</span>
 										{#if slotSummary(slot).varies}
 											<span class="slot-varies" title={m.session_slot_varies()}>+</span>
@@ -850,7 +876,7 @@
 										</select>
 									</label>
 
-									{#if slotParticipant(slot) && slot.movement_id}
+									{#if slotParticipant(slot) && slotEffectiveMovement(slot)}
 										{#if slotLastResult(slot)}
 											<p class="ok">{lastResultLabel(slot)}</p>
 										{:else}
