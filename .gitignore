@@ -29,6 +29,7 @@ supabase/.temp/
 # Private data exports
 private/
 exports/
+import-data/
 *.csv
 *.tsv
 *.xlsx

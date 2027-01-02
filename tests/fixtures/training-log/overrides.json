@@ -1,0 +1,4 @@
+{
+	"log": [{ "line": 5, "bodyweight": true, "reps": 8 }],
+	"payments": [{ "line": 2, "note": "first block inferred" }]
+}
