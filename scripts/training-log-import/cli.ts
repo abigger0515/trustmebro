@@ -44,6 +44,7 @@ Options:
   --to <YYYY-MM-DD>            Inclusive end date
   --coach-email <email>        Coach auth email
   --currency <ISO>             Currency (default TWD)
+  --allow-existing-packages    Allow appending onto packages/ledger rows this importer did not create
 `;
 }
 
@@ -106,7 +107,8 @@ function parseArgs(argv: string[]): CliArgs {
 			from: flags.get('from') ?? null,
 			to: flags.get('to') ?? null,
 			coachEmail: flags.get('coach-email') ?? '',
-			currency: flags.get('currency') ?? 'TWD'
+			currency: flags.get('currency') ?? 'TWD',
+			allowExistingPackages: flags.get('allow-existing-packages') === 'true'
 		}
 	};
 }

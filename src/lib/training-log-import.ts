@@ -31,6 +31,7 @@ export type ImportOptions = {
 	to: string | null;
 	coachEmail: string;
 	currency: string;
+	allowExistingPackages: boolean;
 };
 
 export type LogOverride = {
@@ -676,6 +677,17 @@ export function formatDryRunReport(plan: ImportPlan): string {
 		''
 	];
 
+	lines.push(
+		'Warning: dry-run cannot query the database, so it cannot tell whether this client already exists.'
+	);
+	lines.push(
+		'If the reused client already has packages or ledger entries from the app, generated SQL aborts unless --allow-existing-packages is passed.'
+	);
+	lines.push(
+		'Resolve a mistaken extra credit with reverse_ledger_entry, or rerun generate with --allow-existing-packages only when appending is intended.'
+	);
+	lines.push('');
+
 	lines.push(`Unmatched movements: ${plan.unmatchedMovements.length}`);
 	for (const row of plan.unmatchedMovements) {
 		lines.push(`  line ${row.line}: ${row.label}`);
@@ -784,6 +796,37 @@ export function generateImportSql(plan: ImportPlan): string {
 	statements.push(`      RAISE EXCEPTION 'failed to create client %', v_client_name;`);
 	statements.push(`    END IF;`);
 	statements.push(`  END IF;`);
+
+	if (!plan.options.allowExistingPackages) {
+		const importerKeys = importerLedgerKeys(plan, email, clientName);
+		const keyList =
+			importerKeys.length > 0
+				? importerKeys.map((key) => `${sqlLiteral(key)}::uuid`).join(', ')
+				: null;
+		statements.push(``);
+		statements.push(`  IF EXISTS (`);
+		statements.push(`    SELECT 1 FROM public.packages p`);
+		statements.push(`    WHERE p.client_id = v_client_id AND p.coach_id = v_coach_id`);
+		if (keyList) {
+			statements.push(`      AND NOT EXISTS (`);
+			statements.push(`        SELECT 1 FROM public.ledger_entries e`);
+			statements.push(`        WHERE e.package_id = p.id`);
+			statements.push(`          AND e.kind = 'session_credit'`);
+			statements.push(`          AND e.idempotency_key IN (${keyList})`);
+			statements.push(`      )`);
+		}
+		statements.push(`  ) OR EXISTS (`);
+		statements.push(`    SELECT 1 FROM public.ledger_entries e`);
+		statements.push(`    WHERE e.client_id = v_client_id AND e.coach_id = v_coach_id`);
+		if (keyList) {
+			statements.push(`      AND e.idempotency_key NOT IN (${keyList})`);
+		}
+		statements.push(`  ) THEN`);
+		statements.push(
+			`    RAISE EXCEPTION 'client % already has packages or ledger entries that were not created by this importer', v_client_name;`
+		);
+		statements.push(`  END IF;`);
+	}
 
 	if (plan.sessions.length > 0) {
 		const importedDates = plan.sessions
@@ -1407,4 +1450,19 @@ function sqlNullable(value: string | null): string {
 
 function sqlNumber(value: number | null): string {
 	return value === null ? 'NULL' : String(value);
+}
+
+function importerLedgerKeys(plan: ImportPlan, email: string, clientName: string): string[] {
+	const keys: string[] = [];
+	if (plan.options.billing === 'billed') {
+		for (const payment of plan.payments) {
+			keys.push(uuidV5(`payment:${email}:${clientName}:${payment.line}:credit`));
+			keys.push(uuidV5(`payment:${email}:${clientName}:${payment.line}:pay`));
+			keys.push(uuidV5(`payment:${email}:${clientName}:${payment.line}:gift`));
+		}
+		for (const session of plan.sessions) {
+			keys.push(uuidV5(`consume:${email}:${clientName}:${session.date}`));
+		}
+	}
+	return keys;
 }

@@ -24,7 +24,8 @@ const baseOptions: ImportOptions = {
 	from: '2026-01-01',
 	to: '2026-12-31',
 	coachEmail: 'coach@localhost.test',
-	currency: 'TWD'
+	currency: 'TWD',
+	allowExistingPackages: false
 };
 
 function plan(overridesText?: string, options: Partial<ImportOptions> = {}) {
@@ -207,6 +208,17 @@ describe('training log SQL generate', () => {
 		expect(sql).toContain('ON CONFLICT (id) DO NOTHING');
 		expect(sql).toContain(
 			'already has sessions on imported dates that were not created by this importer'
+		);
+		expect(sql).toContain(
+			'already has packages or ledger entries that were not created by this importer'
+		);
+	});
+
+	it('omits the existing-package abort when allowExistingPackages is set', () => {
+		const result = plan(fixture('training-log/overrides.yaml'), { allowExistingPackages: true });
+		const sql = generateImportSql(result);
+		expect(sql).not.toContain(
+			'already has packages or ledger entries that were not created by this importer'
 		);
 	});
 

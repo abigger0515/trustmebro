@@ -30,7 +30,7 @@ npm run import:training-log -- dry-run \
   --overrides import-data/overrides.yaml
 ```
 
-`dry-run` prints row counts, completed sets, skipped rows, sessions, unmatched movements, questionable rows, and the derived balance versus the Payments summary. It writes nothing.
+`dry-run` prints row counts, completed sets, skipped rows, sessions, unmatched movements, questionable rows, and the derived balance versus the Payments summary. It writes nothing. Dry-run cannot query the database, so it always warns that the named client may already exist. The generated SQL guard covers that case.
 
 ```sh
 npm run import:training-log -- generate \
@@ -49,6 +49,10 @@ npm run import:training-log -- generate \
 ```
 
 `generate` writes one SQL file whose body is a single `DO` block. That block is one transaction and raises if the coach email is missing or has no coach workspace. Defaults: `--log import-data/Log.csv`, `--payments import-data/Payments.csv`, `--out import-data/out/training-log-import.sql`, `--client-type one-to-one`, `--billing billed`, `--payment-timing prepaid`, `--currency TWD`.
+
+The SQL reuses a client with the same display name. If that client already has packages or ledger entries that this importer did not create, the transaction aborts. Pass `--allow-existing-packages` to `generate` only when appending onto those rows is intended. A rerun of the same import is allowed because those packages and ledger rows carry this importer's idempotency keys.
+
+If a previous run already appended a duplicate credit, reverse that ledger entry with `reverse_ledger_entry` and a reason, then import again without the flag. Do not update or delete ledger rows.
 
 ## Overrides file
 
