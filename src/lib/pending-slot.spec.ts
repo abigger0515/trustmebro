@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MovementRecord } from './movements';
 import {
+	ADD_SLOT_PATTERNS,
 	createPendingSlot,
 	defaultMovementForPendingSlot,
 	formatLastPatternLoad,
@@ -91,16 +92,36 @@ const hiddenSquat = { ...squat, hidden: true };
 const library = [goblet, squat, frontSquat, bench, ohp];
 
 describe('pending slot pattern add', () => {
-	it('filters the dropdown to the chosen pattern, including parent variants', () => {
+	it('offers the 10 leaf patterns and omits parent duplicates', () => {
+		expect([...ADD_SLOT_PATTERNS]).toEqual([
+			'lower_push',
+			'lower_pull',
+			'upper_push_horizontal',
+			'upper_push_vertical',
+			'upper_pull_horizontal',
+			'upper_pull_vertical',
+			'core',
+			'carry',
+			'power',
+			'wl'
+		]);
+		expect(ADD_SLOT_PATTERNS).not.toContain('upper_push');
+		expect(ADD_SLOT_PATTERNS).not.toContain('upper_pull');
+		expect(ADD_SLOT_PATTERNS).not.toContain('core_mcgill');
+	});
+
+	it('filters the dropdown to the chosen leaf pattern', () => {
 		expect(movementsForPendingPattern(library, 'lower_push').map((item) => item.id)).toEqual([
 			'def-squat',
 			'move-front',
 			'move-goblet'
 		]);
-		expect(movementsForPendingPattern(library, 'upper_push').map((item) => item.id)).toEqual([
-			'def-bench',
-			'def-ohp'
-		]);
+		expect(
+			movementsForPendingPattern(library, 'upper_push_horizontal').map((item) => item.id)
+		).toEqual(['def-bench']);
+		expect(
+			movementsForPendingPattern(library, 'upper_push_vertical').map((item) => item.id)
+		).toEqual(['def-ohp']);
 		expect(
 			movementsForPendingPattern(library, 'lower_push').some((item) => item.id === 'def-bench')
 		).toBe(false);
@@ -110,7 +131,7 @@ describe('pending slot pattern add', () => {
 		expect(defaultMovementForPendingSlot('lower_push', library)?.movement_id).toBe(
 			'def_barbell_back_squat'
 		);
-		expect(defaultMovementForPendingSlot('upper_push', library)?.movement_id).toBe(
+		expect(defaultMovementForPendingSlot('upper_push_horizontal', library)?.movement_id).toBe(
 			'def_barbell_bench_press'
 		);
 		expect(defaultMovementForPendingSlot('lower_push', [hiddenSquat, goblet, frontSquat])?.id).toBe(

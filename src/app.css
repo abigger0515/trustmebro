@@ -807,13 +807,35 @@ table {
 
 .add-slot-row {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 0.4rem;
+	min-width: 0;
+}
+
+.add-slot-row .icon-btn {
+	flex: 0 0 auto;
+}
+
+.add-slot-patterns {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	scrollbar-width: thin;
 }
 
 .add-slot-row .chip {
+	flex: 0 0 auto;
 	min-height: var(--tap);
+	white-space: nowrap;
+}
+
+.builder-page {
+	padding-bottom: 8.5rem;
 }
 
 .builder-footer {
@@ -1373,11 +1395,11 @@ tr.invalid {
 
 	.slot-card.slot-pending,
 	.add-slot-row {
-		scroll-margin-bottom: 10rem;
+		scroll-margin-bottom: 12rem;
 	}
 
-	.slot-grid {
-		padding-bottom: 1rem;
+	.builder-page {
+		padding-bottom: 12rem;
 	}
 
 	.page-head {

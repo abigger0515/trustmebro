@@ -7,12 +7,43 @@ import {
 	patternMatchesSlot,
 	type SlotDraft
 } from './sessions';
+
+/** Leaf patterns for Add slot. Parent upper push/pull chips are omitted. */
+export const ADD_SLOT_PATTERNS = [
+	'lower_push',
+	'lower_pull',
+	'upper_push_horizontal',
+	'upper_push_vertical',
+	'upper_pull_horizontal',
+	'upper_pull_vertical',
+	'core',
+	'carry',
+	'power',
+	'wl'
+] as const satisfies readonly MovementPattern[];
 import { compareSetLogs, describeLastResult, type SetLogRecord } from './set-logs';
 
 export type LastPatternHint = {
 	movement: MovementRecord;
 	result: SetLogRecord;
 };
+
+export function movementFitsAddPattern(
+	slotPattern: MovementPattern,
+	movementPattern: MovementPattern
+): boolean {
+	if (patternMatchesSlot(slotPattern, movementPattern)) return true;
+	if (slotPattern === 'upper_push_horizontal' || slotPattern === 'upper_push_vertical') {
+		return movementPattern === 'upper_push';
+	}
+	if (slotPattern === 'upper_pull_horizontal' || slotPattern === 'upper_pull_vertical') {
+		return movementPattern === 'upper_pull';
+	}
+	if (slotPattern === 'core') {
+		return movementPattern === 'core_mcgill';
+	}
+	return false;
+}
 
 export function movementsForPendingPattern(
 	movements: MovementRecord[],
@@ -21,7 +52,7 @@ export function movementsForPendingPattern(
 ): MovementRecord[] {
 	const matched = movements.filter(
 		(movement) =>
-			patternMatchesSlot(pattern, movement.pattern) &&
+			movementFitsAddPattern(pattern, movement.pattern) &&
 			((movement.active && !movement.hidden) || movement.id === includeId)
 	);
 	if (includeId && !matched.some((movement) => movement.id === includeId)) {
@@ -44,7 +75,7 @@ export function lastPatternResult(options: {
 		.filter((log) => {
 			if (log.client_id !== clientId) return false;
 			const movement = byId.get(log.movement_id);
-			return Boolean(movement && patternMatchesSlot(pattern, movement.pattern));
+			return Boolean(movement && movementFitsAddPattern(pattern, movement.pattern));
 		})
 		.sort(compareSetLogs);
 	const result = matches[0];

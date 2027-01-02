@@ -34,6 +34,7 @@
 	} from '#lib/movements.js';
 	import { patternLabel } from '#lib/pattern-labels.js';
 	import {
+		ADD_SLOT_PATTERNS,
 		createPendingSlot,
 		defaultMovementForPendingSlot,
 		formatLastPatternLoad,
@@ -116,7 +117,7 @@
 		pendingBlocked || (draft ? sessionNeedsDecision(draft.slots, rulesByClient, movements) : false)
 	);
 	const addPatterns = $derived(
-		MOVEMENT_PATTERNS.filter((pattern) => movementsForPendingPattern(movements, pattern).length > 0)
+		ADD_SLOT_PATTERNS.filter((pattern) => movementsForPendingPattern(movements, pattern).length > 0)
 	);
 	const displaySlots = $derived.by(() => {
 		if (!draft) return [];
@@ -747,7 +748,7 @@
 	<title>{m.session_edit_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<section class="stack">
+<section class="stack builder-page">
 	<a
 		class="back-link icon-btn"
 		href={resolve(localizeHref('/app/sessions') as Path)}
@@ -1101,11 +1102,13 @@
 					label={m.session_search_movements()}
 					onclick={() => (picker = { mode: 'add' })}
 				/>
-				{#each addPatterns as pattern (pattern)}
-					<button type="button" class="chip" onclick={() => addSlotForPattern(pattern)}>
-						{patternLabel(pattern)}
-					</button>
-				{/each}
+				<div class="add-slot-patterns">
+					{#each addPatterns as pattern (pattern)}
+						<button type="button" class="chip" onclick={() => addSlotForPattern(pattern)}>
+							{patternLabel(pattern)}
+						</button>
+					{/each}
+				</div>
 			</div>
 
 			<div class="builder-footer">
