@@ -67,6 +67,9 @@ select is_empty(
         'sync_operations',
         'mcp_access_tokens',
         'session_agent_events',
+        'packages',
+        'ledger_entries',
+        'audit_events',
         'default_movements',
         'hidden_default_movements'
       )

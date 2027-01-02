@@ -7,9 +7,10 @@
 	import { createClient } from '#lib/api.js';
 	import { authState } from '#lib/auth.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { isValidClientName } from '#lib/clients.js';
+	import { isValidClientName, type ClientBilling } from '#lib/clients.js';
 
 	let displayName = $state('');
+	let billing = $state<ClientBilling>('billed');
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
@@ -23,7 +24,7 @@
 		busy = true;
 		error = null;
 		try {
-			const client = await createClient(authState.coach.id, displayName);
+			const client = await createClient(authState.coach.id, displayName, billing);
 			await goto(resolve(localizeHref(`/app/clients/${client.id}`) as Path));
 		} catch {
 			error = m.error_generic();
@@ -52,6 +53,25 @@
 			{m.client_name()}
 			<input bind:value={displayName} maxlength="80" autocomplete="name" />
 		</label>
+		<div>
+			<p class="meta">{m.client_billing()}</p>
+			<div class="segmented" role="group" aria-label={m.client_billing()}>
+				<button
+					type="button"
+					class={{ selected: billing === 'billed' }}
+					onclick={() => (billing = 'billed')}
+				>
+					{m.client_billed()}
+				</button>
+				<button
+					type="button"
+					class={{ selected: billing === 'non_billed' }}
+					onclick={() => (billing = 'non_billed')}
+				>
+					{m.client_non_billed()}
+				</button>
+			</div>
+		</div>
 		{#if error}<p class="error">{error}</p>{/if}
 		<button type="submit" disabled={busy}>{m.client_create()}</button>
 	</form>
