@@ -57,10 +57,20 @@ Light theme uses cool clinical paper, never beige. Dark theme uses near-black `#
 ## Layout rules kept from #16
 
 - Bottom nav: Today / Sessions / Clients / Movements; Settings and Sign out stay in the header
-- Icons for secondary actions; Start session, Done, Save, Confirm, and confirm dialogs keep text
+- Icons for secondary actions; Start, Done, Save, Confirm, and confirm dialogs keep text
 - Logging Focus / All sets, builder collapse, long-press reorder, and the slide-over picker are unchanged
 - Light and dark follow the system with a Settings override
 - Phone and desktop stay first-class; zh-TW strings stay in sync with English
+
+## Copy
+
+UI strings live in `messages/en.json` and `messages/zh-tw.json`. Keep both files in sync (same keys). English uses **Client**; Traditional Chinese uses **學員** (`nav_clients`: Clients / 學員).
+
+- **Buttons:** 1–2 words. Current labels: Start / 開始 (`today_start_session`), Save / 儲存 (`client_save`), Confirm / 確認 (`session_confirm`), Add / 新增 (`clients_add`).
+- **Drop implied words.** On the Clients screen the add control is Add / 新增, not “Add client” / “新增學員”. On Sessions it is New / 新增 (`sessions_add`). Do not put 學員, 課表, or 上課 on buttons inside those screens.
+- **Empty states:** one short sentence. Examples: `No clients yet.` / `尚無學員。` (`clients_empty`); `No sessions yet.` / `尚無課表。` (`sessions_empty`); `No sets yet.` / `尚無組數。` (`client_history_empty`).
+- **Icons:** use an icon instead of text when the icon is clear. Utility controls (back, archive, settings, sign out, swap, steppers) are icon-only with a descriptive `aria-label` and matching `title` tooltip — for example Archive / 封存 (`client_archive`), Back to clients / 返回學員 (`clients_back`), Decrease load / 減少負荷 (`log_decrease_load`). Primary actions (Start, Done, Save, Confirm) and confirm dialogs keep short visible text. Icon-only `aria-label`s stay descriptive even when the visible button is one word.
+- **Seed and test names:** synthetic clients use the `Athlete #1` pattern (`Athlete #1`, `Athlete #2` in `supabase/seed.sql` and RLS fixtures). Do not use real names.
 
 ## Detector notes
 
