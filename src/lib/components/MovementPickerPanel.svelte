@@ -115,14 +115,12 @@
 			{#if mode === 'swap' && pattern}
 				<p class="muted">{patternLabel(pattern)}</p>
 			{/if}
-			<label>
-				{m.movements_search()}
-				<input
-					bind:value={query}
-					placeholder={m.movements_search_placeholder()}
-					autocomplete="off"
-				/>
-			</label>
+			<input
+				bind:value={query}
+				placeholder={m.movements_search_placeholder()}
+				aria-label={m.movements_search()}
+				autocomplete="off"
+			/>
 			<div class="swap-list picker-list">
 				{#each rows as row (row.movement.id)}
 					<button type="button" onclick={() => onpick(row.movement.id)}>

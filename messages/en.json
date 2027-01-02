@@ -57,6 +57,7 @@
 	"movements_import": "Import",
 	"movements_search": "Search",
 	"movements_search_placeholder": "Name or alias",
+	"movements_filter": "Filter",
 	"movements_all_patterns": "All",
 	"movements_show_inactive": "Inactive",
 	"movements_show_hidden": "Hidden",
